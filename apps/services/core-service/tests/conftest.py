@@ -1,4 +1,3 @@
-
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -9,7 +8,6 @@ from sqlalchemy.orm import sessionmaker
 from app.core.database import get_db, get_mongo_db
 from app.main import app
 from app.models.tutorial import Base
-
 
 # Banco SQLite separado para os testes.
 SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
@@ -43,7 +41,6 @@ def client(db_session):
     def override_get_db():
         yield db_session
 
-    # Simula o MongoDB sem utilizar a conexao real.
     mongo_db_mock = MagicMock()
     colecao_mock = MagicMock()
 
@@ -57,23 +54,42 @@ def client(db_session):
     def override_get_mongo_db():
         return mongo_db_mock
 
-    # Preserva os overrides existentes.
     overrides_anteriores = app.dependency_overrides.copy()
 
-    # Utiliza SQLite e MongoDB simulado nos testes.
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_mongo_db] = override_get_mongo_db
 
     try:
-        # Nao executa o lifespan da aplicacao.
-        client = TestClient(
+        test_client = TestClient(
             app,
             raise_server_exceptions=False,
         )
-        yield client
+        yield test_client
     finally:
-        client.close()
+        test_client.close()
 
-        # Restaura a configuracao anterior.
         app.dependency_overrides.clear()
         app.dependency_overrides.update(overrides_anteriores)
+
+
+@pytest.fixture
+def admin_headers(client):
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "admin@hotel.com",
+            "senha": "admin123",
+        },
+    )
+
+    assert response.status_code == 200, response.text
+
+    token = response.json()["access_token"]
+
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def admin_client(client, admin_headers):
+    client.headers.update(admin_headers)
+    return client

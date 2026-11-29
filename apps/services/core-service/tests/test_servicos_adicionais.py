@@ -1,4 +1,4 @@
-def test_listar_servicos_adicionais(client):
+﻿def test_listar_servicos_adicionais(client):
     response = client.get("/api/v1/servicos-adicionais")
 
     assert response.status_code == 200
@@ -18,12 +18,14 @@ def test_criar_servico_adicional(client):
 
     cidade = client.post(
         "/api/v1/cidades",
+        headers=headers,
         json={"nome": "Banabuiu", "uf": "CE"},
     )
     assert cidade.status_code == 201
 
     hotel = client.post(
         "/api/v1/hoteis",
+        headers=headers,
         json={
             "nome": "Hotel Central",
             "cidade_id": cidade.json()["id"],
@@ -72,12 +74,14 @@ def test_atualizar_servico_adicional(client):
 
     cidade = client.post(
         "/api/v1/cidades",
+        headers=headers,
         json={"nome": "Quixada", "uf": "CE"},
     )
     assert cidade.status_code == 201
 
     hotel = client.post(
         "/api/v1/hoteis",
+        headers=headers,
         json={
             "nome": "Hotel Quixada",
             "cidade_id": cidade.json()["id"],
@@ -130,12 +134,14 @@ def test_excluir_servico_adicional(client):
 
     cidade = client.post(
         "/api/v1/cidades",
+        headers=headers,
         json={"nome": "Banabuiu", "uf": "CE"},
     )
     assert cidade.status_code == 201
 
     hotel = client.post(
         "/api/v1/hoteis",
+        headers=headers,
         json={
             "nome": "Hotel Sertao",
             "cidade_id": cidade.json()["id"],

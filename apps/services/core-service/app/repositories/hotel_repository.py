@@ -1,60 +1,48 @@
+import uuid
+
 from sqlalchemy.orm import Session, joinedload
 
-from app.models.cidade import Cidade
-
-
-class CidadeRepository:
-
-    def __init__(self, db: Session):
-        self.db = db
-
-    def create(self, nome: str) -> Cidade:
-        cidade = Cidade(nome=nome)
-        self.db.add(cidade)
-        self.db.commit()
-        self.db.refresh(cidade)
-        return cidade
-
-    def list(self) -> list[Cidade]:
-        return self.db.query(Cidade).order_by(Cidade.nome).all()
-
-    def get_by_id(self, cidade_id) -> Cidade | None:
-        return self.db.query(Cidade).filter(Cidade.id == cidade_id).first()
-
-    def get_by_nome(self, nome: str) -> Cidade | None:
-        return self.db.query(Cidade).filter(Cidade.nome == nome).first()
+from app.models.hotel import Hotel
 
 
 class HotelRepository:
-
     def __init__(self, db: Session):
         self.db = db
 
-    def create(self, nome: str, cidade_id) -> Hotel:
-        hotel = Hotel(nome=nome, cidade_id=cidade_id)
+    def create(
+        self,
+        nome: str,
+        cidade_id: uuid.UUID,
+        endereco: str,
+        estrelas: int,
+        diaria: str = "R$ 0",
+    ) -> Hotel:
+        hotel = Hotel(
+            nome=nome,
+            cidade_id=cidade_id,
+            endereco=endereco,
+            estrelas=estrelas,
+            diaria=diaria,
+        )
+
         self.db.add(hotel)
         self.db.commit()
         self.db.refresh(hotel)
+
         return hotel
 
-    def list(self) -> list[Hotel]:
-        return (
-            self.db.query(Hotel)
-            .options(joinedload(Hotel.cidade))
-            .order_by(Hotel.nome)
-            .all()
-        )
+    def list(self, cidade_id: uuid.UUID | None = None) -> list[Hotel]:
+        query = self.db.query(Hotel).options(joinedload(Hotel.cidade))
 
-    def list_by_cidade(self, cidade_id) -> list[Hotel]:
-        return (
-            self.db.query(Hotel)
-            .options(joinedload(Hotel.cidade))
-            .filter(Hotel.cidade_id == cidade_id)
-            .order_by(Hotel.nome)
-            .all()
-        )
+        if cidade_id is not None:
+            query = query.filter(Hotel.cidade_id == cidade_id)
 
-    def get_by_id(self, hotel_id) -> Hotel | None:
+        return query.order_by(Hotel.nome).all()
+
+    def list_by_cidade(self, cidade_id: uuid.UUID) -> list[Hotel]:
+        return self.list(cidade_id=cidade_id)
+
+    def get_by_id(self, hotel_id: uuid.UUID) -> Hotel | None:
         return (
             self.db.query(Hotel)
             .options(joinedload(Hotel.cidade))
