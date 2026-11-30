@@ -17,6 +17,18 @@ Este repositório **já vem com o projeto-base pronto**: backend em FastAPI, fro
 React e toda a infraestrutura (PostgreSQL, MongoDB, RabbitMQ) em Docker. Você não
 precisa criar a estrutura do zero — seu trabalho é evoluí-la a cada sprint.
 
+Antes de subir os containers, crie o arquivo `.env` na raiz do projeto:
+
+- Linux/macOS: `cp .env.exemplo .env`
+- Windows (PowerShell): `Copy-Item .env.exemplo .env`
+
+Preencha todas as variáveis obrigatórias com valores próprios.
+As URLs do MongoDB e RabbitMQ devem utilizar as mesmas credenciais
+configuradas nos respectivos serviços e os hosts `mongodb` e `rabbitmq`.
+Utilize uma SECRET_KEY forte e exclusiva.
+
+Nunca versione o arquivo `.env` com credenciais reais.
+
 Para colocar tudo no ar:
 
 ```bash

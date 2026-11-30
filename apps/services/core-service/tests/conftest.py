@@ -1,3 +1,11 @@
+import os
+
+# Valores ficticios exclusivos para o ambiente de testes.
+os.environ.setdefault("SECRET_KEY", "test-only-not-for-production-jwt-key-example")
+os.environ.setdefault("POSTGRES_PASSWORD", "test-only")
+os.environ.setdefault("MONGODB_URL", "mongodb://localhost:27017")
+os.environ.setdefault("RABBITMQ_URL", "amqp://localhost:5672/")
+
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
