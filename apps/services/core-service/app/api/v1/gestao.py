@@ -101,6 +101,7 @@ def listar_cidades(db: Session = Depends(get_db)):
 
 @router.get(
     "/cidades/{cidade_id}",
+    responses={404: {"description": "Cidade nao encontrada"}},
     response_model=CidadeResponseSchema,
 )
 def buscar_cidade(
@@ -117,6 +118,7 @@ def buscar_cidade(
 
 @router.post(
     "/cidades/",
+    responses={409: {"description": "Cidade ja cadastrada"}},
     response_model=CidadeResponseSchema,
     status_code=status.HTTP_201_CREATED,
     include_in_schema=False,
@@ -124,6 +126,7 @@ def buscar_cidade(
 )
 @router.post(
     "/cidades",
+    responses={409: {"description": "Cidade ja cadastrada"}},
     response_model=CidadeResponseSchema,
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(get_current_admin)],
@@ -149,6 +152,7 @@ def criar_cidade(
 
 @router.put(
     "/cidades/{cidade_id}",
+    responses={404: {"description": "Cidade nao encontrada"}, 409: {"description": "Cidade ja cadastrada"}},
     response_model=CidadeResponseSchema,
     dependencies=[Depends(get_current_admin)],
 )
@@ -181,6 +185,7 @@ async def atualizar_cidade(
 
 @router.delete(
     "/cidades/{cidade_id}",
+    responses={404: {"description": "Cidade nao encontrada"}},
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[Depends(get_current_admin)],
 )
@@ -207,6 +212,7 @@ async def excluir_cidade(
 
 @router.get(
     "/hoteis",
+    responses={404: {"description": "Cidade nao encontrada"}},
     response_model=list[HotelResponseSchema],
 )
 def listar_hoteis(
@@ -226,6 +232,7 @@ def listar_hoteis(
 
 @router.get(
     "/hoteis/{hotel_id}",
+    responses={404: {"description": "Hotel nao encontrado"}},
     response_model=HotelResponseSchema,
 )
 def obter_hotel(
@@ -242,6 +249,7 @@ def obter_hotel(
 
 @router.post(
     "/hoteis",
+    responses={404: {"description": "Cidade nao encontrada"}},
     response_model=HotelResponseSchema,
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(get_current_admin)],
@@ -274,6 +282,7 @@ async def criar_hotel(
 
 @router.put(
     "/hoteis/{hotel_id}",
+    responses={404: {"description": "Hotel ou cidade nao encontrada"}},
     response_model=HotelResponseSchema,
     dependencies=[Depends(get_current_admin)],
 )
@@ -307,6 +316,7 @@ async def atualizar_hotel(
 
 @router.delete(
     "/hoteis/{hotel_id}",
+    responses={404: {"description": "Hotel nao encontrado"}},
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[Depends(get_current_admin)],
 )
