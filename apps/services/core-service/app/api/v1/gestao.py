@@ -1,4 +1,6 @@
+
 import uuid
+from contextlib import contextmanager
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -7,8 +9,6 @@ from app.api.deps import get_current_admin
 from app.core.database import get_db, get_mongo_db
 from app.models.cidade import Cidade
 from app.models.hotel import Hotel
-from app.repositories.cidade_repository import CidadeRepository
-from app.repositories.hotel_repository import HotelRepository
 from app.schemas.hotel import (
     CidadeCreateSchema,
     CidadeResponseSchema,
@@ -18,8 +18,36 @@ from app.schemas.hotel import (
     HotelUpdateSchema,
 )
 from app.services.catalogo_hoteis import sincronizar_hoteis_por_ids
+from app.services.hotel_service import (
+    CidadeJaExisteError,
+    CidadeNaoEncontradaError,
+    CidadeService,
+    HotelNaoEncontradoError,
+    HotelService,
+)
 
 router = APIRouter(tags=["Gestao"])
+
+
+@contextmanager
+def _tratar_erros_dominio():
+    try:
+        yield
+    except CidadeJaExisteError as erro:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(erro),
+        ) from erro
+    except CidadeNaoEncontradaError as erro:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Cidade nao encontrada",
+        ) from erro
+    except HotelNaoEncontradoError as erro:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Hotel nao encontrado",
+        ) from erro
 
 
 def _resposta_cidade(
@@ -53,36 +81,6 @@ def _resposta_hotel(
     )
 
 
-def _buscar_cidade(
-    repository: CidadeRepository,
-    cidade_id: uuid.UUID,
-) -> Cidade:
-    cidade = repository.get_by_id(cidade_id)
-
-    if cidade is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Cidade nao encontrada",
-        )
-
-    return cidade
-
-
-def _buscar_hotel(
-    repository: HotelRepository,
-    hotel_id: uuid.UUID,
-) -> Hotel:
-    hotel = repository.get_by_id(hotel_id)
-
-    if hotel is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Hotel nao encontrado",
-        )
-
-    return hotel
-
-
 @router.get(
     "/cidades/",
     response_model=list[CidadeResponseSchema],
@@ -93,11 +91,11 @@ def _buscar_hotel(
     response_model=list[CidadeResponseSchema],
 )
 def listar_cidades(db: Session = Depends(get_db)):
-    repository = CidadeRepository(db)
+    service = CidadeService(db)
 
     return [
         _resposta_cidade(cidade)
-        for cidade in repository.list()
+        for cidade in service.listar()
     ]
 
 
@@ -109,8 +107,10 @@ def buscar_cidade(
     cidade_id: uuid.UUID,
     db: Session = Depends(get_db),
 ):
-    repository = CidadeRepository(db)
-    cidade = _buscar_cidade(repository, cidade_id)
+    service = CidadeService(db)
+
+    with _tratar_erros_dominio():
+        cidade = service.obter(cidade_id)
 
     return _resposta_cidade(cidade)
 
@@ -132,13 +132,14 @@ def criar_cidade(
     payload: CidadeCreateSchema,
     db: Session = Depends(get_db),
 ):
-    repository = CidadeRepository(db)
+    service = CidadeService(db)
 
-    cidade = repository.create(
-        nome=payload.nome.strip(),
-        uf=payload.uf.strip().upper(),
-        limite_territorial=payload.limite_territorial,
-    )
+    with _tratar_erros_dominio():
+        cidade = service.criar(
+            nome=payload.nome,
+            uf=payload.uf,
+            limite_territorial=payload.limite_territorial,
+        )
 
     return _resposta_cidade(
         cidade,
@@ -157,29 +158,19 @@ async def atualizar_cidade(
     db: Session = Depends(get_db),
     mongo_db=Depends(get_mongo_db),
 ):
-    repository = CidadeRepository(db)
-    cidade = _buscar_cidade(repository, cidade_id)
+    service = CidadeService(db)
 
-    hotel_ids = {hotel.id for hotel in cidade.hoteis}
+    with _tratar_erros_dominio():
+        cidade = service.obter(cidade_id)
 
-    nome = (
-        payload.nome.strip()
-        if payload.nome is not None
-        else None
-    )
+        hotel_ids = {hotel.id for hotel in cidade.hoteis}
 
-    uf = (
-        payload.uf.strip().upper()
-        if payload.uf is not None
-        else None
-    )
-
-    cidade = repository.update(
-        cidade=cidade,
-        nome=nome,
-        uf=uf,
-        limite_territorial=payload.limite_territorial,
-    )
+        cidade = service.atualizar(
+            cidade_id=cidade_id,
+            nome=payload.nome,
+            uf=payload.uf,
+            limite_territorial=payload.limite_territorial,
+        )
 
     await sincronizar_hoteis_por_ids(
         db, mongo_db, hotel_ids
@@ -198,12 +189,14 @@ async def excluir_cidade(
     db: Session = Depends(get_db),
     mongo_db=Depends(get_mongo_db),
 ):
-    repository = CidadeRepository(db)
-    cidade = _buscar_cidade(repository, cidade_id)
+    service = CidadeService(db)
 
-    hotel_ids = {hotel.id for hotel in cidade.hoteis}
+    with _tratar_erros_dominio():
+        cidade = service.obter(cidade_id)
 
-    repository.delete(cidade)
+        hotel_ids = {hotel.id for hotel in cidade.hoteis}
+
+        service.excluir(cidade_id)
 
     await sincronizar_hoteis_por_ids(
         db, mongo_db, hotel_ids
@@ -220,11 +213,14 @@ def listar_hoteis(
     cidade_id: uuid.UUID | None = None,
     db: Session = Depends(get_db),
 ):
-    repository = HotelRepository(db)
+    service = HotelService(db)
+
+    with _tratar_erros_dominio():
+        hoteis = service.listar(cidade_id=cidade_id)
 
     return [
         _resposta_hotel(hotel)
-        for hotel in repository.list(cidade_id=cidade_id)
+        for hotel in hoteis
     ]
 
 
@@ -236,8 +232,10 @@ def obter_hotel(
     hotel_id: uuid.UUID,
     db: Session = Depends(get_db),
 ):
-    repository = HotelRepository(db)
-    hotel = _buscar_hotel(repository, hotel_id)
+    service = HotelService(db)
+
+    with _tratar_erros_dominio():
+        hotel = service.obter(hotel_id)
 
     return _resposta_hotel(hotel)
 
@@ -253,21 +251,16 @@ async def criar_hotel(
     db: Session = Depends(get_db),
     mongo_db=Depends(get_mongo_db),
 ):
-    cidade_repository = CidadeRepository(db)
-    hotel_repository = HotelRepository(db)
+    service = HotelService(db)
 
-    cidade = _buscar_cidade(
-        cidade_repository,
-        payload.cidade_id,
-    )
-
-    hotel = hotel_repository.create(
-        nome=payload.nome.strip(),
-        endereco=payload.endereco.strip(),
-        estrelas=payload.estrelas,
-        cidade_id=cidade.id,
-        diaria=payload.diaria or "R$ 0",
-    )
+    with _tratar_erros_dominio():
+        hotel = service.criar(
+            nome=payload.nome,
+            endereco=payload.endereco,
+            estrelas=payload.estrelas,
+            cidade_id=payload.cidade_id,
+            diaria=payload.diaria or "R$ 0",
+        )
 
     await sincronizar_hoteis_por_ids(
         db, mongo_db, {hotel.id}
@@ -290,35 +283,17 @@ async def atualizar_hotel(
     db: Session = Depends(get_db),
     mongo_db=Depends(get_mongo_db),
 ):
-    hotel_repository = HotelRepository(db)
-    cidade_repository = CidadeRepository(db)
+    service = HotelService(db)
 
-    hotel = _buscar_hotel(
-        hotel_repository,
-        hotel_id,
-    )
-
-    if payload.cidade_id is not None:
-        cidade = _buscar_cidade(
-            cidade_repository,
-            payload.cidade_id,
+    with _tratar_erros_dominio():
+        hotel = service.atualizar(
+            hotel_id=hotel_id,
+            nome=payload.nome,
+            endereco=payload.endereco,
+            estrelas=payload.estrelas,
+            cidade_id=payload.cidade_id,
+            diaria=payload.diaria,
         )
-        hotel.cidade_id = cidade.id
-
-    if payload.nome is not None:
-        hotel.nome = payload.nome.strip()
-
-    if payload.endereco is not None:
-        hotel.endereco = payload.endereco.strip()
-
-    if payload.estrelas is not None:
-        hotel.estrelas = payload.estrelas
-
-    if payload.diaria is not None:
-        hotel.diaria = payload.diaria
-
-    db.commit()
-    db.refresh(hotel)
 
     await sincronizar_hoteis_por_ids(
         db, mongo_db, {hotel.id}
@@ -340,11 +315,10 @@ async def excluir_hotel(
     db: Session = Depends(get_db),
     mongo_db=Depends(get_mongo_db),
 ):
-    repository = HotelRepository(db)
-    hotel = _buscar_hotel(repository, hotel_id)
+    service = HotelService(db)
 
-    db.delete(hotel)
-    db.commit()
+    with _tratar_erros_dominio():
+        service.excluir(hotel_id)
 
     await sincronizar_hoteis_por_ids(
         db, mongo_db, {hotel_id}

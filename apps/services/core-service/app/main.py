@@ -1,3 +1,4 @@
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -5,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.comodidades import hotel_comodidades_router
+from app.api.v1.comodidades import router as comodidades_router
 from app.api.v1.gestao import router as gestao_router
 from app.api.v1.health import router as health_router
 from app.api.v1.quartos import router as quartos_router
@@ -60,6 +62,7 @@ app.include_router(auth_router, prefix=settings.API_V1_STR)
 app.include_router(gestao_router, prefix=settings.API_V1_STR)
 
 # Demais funcionalidades.
+app.include_router(comodidades_router, prefix=settings.API_V1_STR)
 app.include_router(hotel_comodidades_router, prefix=settings.API_V1_STR)
 app.include_router(quartos_router, prefix=settings.API_V1_STR)
 

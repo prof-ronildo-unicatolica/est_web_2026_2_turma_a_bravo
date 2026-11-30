@@ -1,3 +1,4 @@
+
 import uuid
 
 from sqlalchemy.orm import Session, joinedload
@@ -49,3 +50,36 @@ class HotelRepository:
             .filter(Hotel.id == hotel_id)
             .first()
         )
+
+    def update(
+        self,
+        hotel: Hotel,
+        nome: str | None = None,
+        cidade_id: uuid.UUID | None = None,
+        endereco: str | None = None,
+        estrelas: int | None = None,
+        diaria: str | None = None,
+    ) -> Hotel:
+        if nome is not None:
+            hotel.nome = nome
+
+        if cidade_id is not None:
+            hotel.cidade_id = cidade_id
+
+        if endereco is not None:
+            hotel.endereco = endereco
+
+        if estrelas is not None:
+            hotel.estrelas = estrelas
+
+        if diaria is not None:
+            hotel.diaria = diaria
+
+        self.db.commit()
+        self.db.refresh(hotel)
+
+        return hotel
+
+    def delete(self, hotel: Hotel) -> None:
+        self.db.delete(hotel)
+        self.db.commit()

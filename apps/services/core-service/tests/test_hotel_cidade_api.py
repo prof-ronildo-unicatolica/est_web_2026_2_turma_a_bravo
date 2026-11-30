@@ -182,3 +182,79 @@ def test_api_excluir_hotel_inexistente(admin_client):
     )
 
     assert response.status_code == 404
+
+
+def test_api_cadastrar_cidade_duplicada(admin_client):
+    criar_cidade(admin_client, "Fortaleza")
+
+    response = admin_client.post(
+        "/api/v1/cidades",
+        json={
+            "nome": "  fortaleza  ",
+            "uf": "CE",
+        },
+    )
+
+    assert response.status_code == 409
+
+
+def test_api_atualizar_cidade_com_nome_duplicado(admin_client):
+    criar_cidade(admin_client, "Fortaleza")
+    cidade = criar_cidade(admin_client, "Banabuiu")
+
+    response = admin_client.put(
+        f"/api/v1/cidades/{cidade['id']}",
+        json={"nome": "Fortaleza"},
+    )
+
+    assert response.status_code == 409
+
+    consulta = admin_client.get(
+        f"/api/v1/cidades/{cidade['id']}"
+    )
+
+    assert consulta.status_code == 200
+    assert consulta.json()["nome"] == "Banabuiu"
+
+
+def test_api_atualizar_cidade_mantendo_nome(admin_client):
+    cidade = criar_cidade(admin_client, "Banabuiu")
+
+    response = admin_client.put(
+        f"/api/v1/cidades/{cidade['id']}",
+        json={
+            "nome": "Banabuiu",
+            "uf": "CE",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["nome"] == "Banabuiu"
+
+
+def test_api_filtrar_hoteis_cidade_inexistente(admin_client):
+    response = admin_client.get(
+        "/api/v1/hoteis",
+        params={"cidade_id": str(uuid4())},
+    )
+
+    assert response.status_code == 404
+
+
+def test_api_transferir_hotel_cidade_inexistente(admin_client):
+    cidade = criar_cidade(admin_client, "Banabuiu")
+    hotel = criar_hotel(admin_client, cidade["id"])
+
+    response = admin_client.put(
+        f"/api/v1/hoteis/{hotel['id']}",
+        json={"cidade_id": str(uuid4())},
+    )
+
+    assert response.status_code == 404
+
+    consulta = admin_client.get(
+        f"/api/v1/hoteis/{hotel['id']}"
+    )
+
+    assert consulta.status_code == 200
+    assert consulta.json()["cidade_id"] == cidade["id"]
