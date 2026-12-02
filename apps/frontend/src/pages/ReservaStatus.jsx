@@ -113,9 +113,9 @@ function Processando({ codigo, erro }) {
   return (
     <div className="card shadow-sm text-center">
       <div className="card-body py-5">
-        <div className="spinner-border text-primary mb-3" role="status">
+        <output className="spinner-border text-primary mb-3">
           <span className="visually-hidden">Processando...</span>
-        </div>
+        </output>
         <h2 className="h4">Processando sua reserva</h2>
         <p className="text-secondary mb-1">
           Estamos verificando a disponibilidade e confirmando o pagamento.
