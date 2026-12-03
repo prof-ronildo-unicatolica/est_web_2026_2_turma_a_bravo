@@ -137,8 +137,8 @@ export default function Hoteis() {
 
               <form onSubmit={handleSubmit} className="city-form">
                 <div className="mb-3">
-                  <label className="form-label">Nome do hotel</label>
-                  <input
+                  <label htmlFor="hotel-nome" className="form-label">Nome do hotel</label>
+                  <input id="hotel-nome"
                     type="text"
                     className="form-control"
                     name="nome"
@@ -149,8 +149,8 @@ export default function Hoteis() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label">Cidade</label>
-                  <select
+                  <label htmlFor="hotel-cidade" className="form-label">Cidade</label>
+                  <select id="hotel-cidade"
                     className="form-select"
                     name="cidade_id"
                     value={form.cidade_id}
@@ -164,8 +164,8 @@ export default function Hoteis() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label">Endereço</label>
-                  <input
+                  <label htmlFor="hotel-endereco" className="form-label">Endereço</label>
+                  <input id="hotel-endereco"
                     type="text"
                     className="form-control"
                     name="endereco"
@@ -178,8 +178,8 @@ export default function Hoteis() {
                 <div className="row g-2">
                   <div className="col-6">
                     <div className="mb-3">
-                      <label className="form-label">Estrelas</label>
-                      <select
+                      <label htmlFor="hotel-estrelas" className="form-label">Estrelas</label>
+                      <select id="hotel-estrelas"
                         className="form-select"
                         name="estrelas"
                         value={form.estrelas}
@@ -194,8 +194,8 @@ export default function Hoteis() {
 
                   <div className="col-6">
                     <div className="mb-3">
-                      <label className="form-label">Status</label>
-                      <select
+                      <label htmlFor="hotel-status" className="form-label">Status</label>
+                      <select id="hotel-status"
                         className="form-select"
                         name="status"
                         value={form.status}
@@ -211,8 +211,8 @@ export default function Hoteis() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label">Diária</label>
-                  <input
+                  <label htmlFor="hotel-diaria" className="form-label">Diária</label>
+                  <input id="hotel-diaria"
                     type="text"
                     className="form-control"
                     name="diaria"

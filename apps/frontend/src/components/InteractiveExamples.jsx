@@ -98,11 +98,11 @@ export default function InteractiveExamples() {
             </div>
 
             <div className="card-body">
-              <label className="form-label fw-semibold">
+              <label htmlFor="interactive-service" className="form-label fw-semibold">
                 Selecione uma opção:
               </label>
 
-              <select
+              <select id="interactive-service"
                 className="form-select mb-3"
                 value={selectedService}
                 onChange={(e) => setSelectedService(e.target.value)}
@@ -168,7 +168,7 @@ export default function InteractiveExamples() {
                   : `Você selecionou ${rating} estrela${rating > 1 ? 's' : ''}.`}
               </p>
 
-              <button
+              <button type="button"
                 className="btn btn-primary"
                 disabled={rating === 0}
                 onClick={() => setSubmittedRating(true)}
@@ -198,10 +198,10 @@ export default function InteractiveExamples() {
 
               <div className="row g-3">
                 <div className="col-md-6">
-                  <label className="form-label fw-semibold">
+                  <label htmlFor="interactive-checkin" className="form-label fw-semibold">
                     Check-in
                   </label>
-                  <input
+                  <input id="interactive-checkin"
                     type="date"
                     className="form-control"
                     value={startDate}
@@ -210,10 +210,10 @@ export default function InteractiveExamples() {
                 </div>
 
                 <div className="col-md-6">
-                  <label className="form-label fw-semibold">
+                  <label htmlFor="interactive-checkout" className="form-label fw-semibold">
                     Check-out
                   </label>
-                  <input
+                  <input id="interactive-checkout"
                     type="date"
                     className="form-control"
                     value={endDate}
@@ -246,10 +246,10 @@ export default function InteractiveExamples() {
 
               <div className="row g-3">
                 <div className="col-md-6">
-                  <label className="form-label fw-semibold">
+                  <label htmlFor="interactive-origin" className="form-label fw-semibold">
                     Origem
                   </label>
-                  <select
+                  <select id="interactive-origin"
                     className="form-select"
                     value={cityA}
                     onChange={(e) => setCityA(e.target.value)}
@@ -263,10 +263,10 @@ export default function InteractiveExamples() {
                 </div>
 
                 <div className="col-md-6">
-                  <label className="form-label fw-semibold">
+                  <label htmlFor="interactive-destination" className="form-label fw-semibold">
                     Destino
                   </label>
-                  <select
+                  <select id="interactive-destination"
                     className="form-select"
                     value={cityB}
                     onChange={(e) => setCityB(e.target.value)}

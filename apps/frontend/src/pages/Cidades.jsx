@@ -122,8 +122,8 @@ export default function Cidades() {
 
               <form onSubmit={handleSubmit} className="city-form">
                 <div className="mb-3">
-                  <label className="form-label">Nome da cidade</label>
-                  <input
+                  <label htmlFor="cidade-nome" className="form-label">Nome da cidade</label>
+                  <input id="cidade-nome"
                     type="text"
                     className="form-control"
                     name="nome"
@@ -134,8 +134,8 @@ export default function Cidades() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label">UF</label>
-                  <input
+                  <label htmlFor="cidade-uf" className="form-label">UF</label>
+                  <input id="cidade-uf"
                     type="text"
                     className="form-control"
                     name="uf"
@@ -147,8 +147,8 @@ export default function Cidades() {
                 </div>
 
                 <div className="mb-3">
-                  <label className="form-label">Status</label>
-                  <select
+                  <label htmlFor="cidade-status" className="form-label">Status</label>
+                  <select id="cidade-status"
                     className="form-select"
                     name="status"
                     value={form.status}

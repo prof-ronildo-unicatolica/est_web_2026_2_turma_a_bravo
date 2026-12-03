@@ -19,26 +19,40 @@ async function apiFetch(endpoint, options = {}) {
 
   if (response.status === 401) {
     localStorage.removeItem('token')
-    throw new Error('401')
+
+    const erro = new Error('401')
+    erro.status = 401
+    throw erro
   }
 
   if (!response.ok) {
-    // Tenta ler a mensagem que o backend enviou (campo "detail").
     let mensagem = ''
+
     try {
       const corpo = await response.json()
+
       if (typeof corpo.detail === 'string') {
         mensagem = corpo.detail
       } else if (Array.isArray(corpo.detail)) {
-        mensagem = corpo.detail.map((item) => item.msg).join('; ')
+        mensagem = corpo.detail
+          .map((item) => item.msg || item.mensagem || '')
+          .filter(Boolean)
+          .join('; ')
       }
     } catch {
-      // resposta sem JSON: usa a mensagem padrao abaixo
+      // Resposta sem JSON: utiliza a mensagem padrao.
     }
 
-    const erro = new Error(mensagem || `Erro na API: ${response.status}`)
+    const erro = new Error(
+      mensagem || `Erro na API: ${response.status}`
+    )
+
     erro.status = response.status
     throw erro
+  }
+
+  if (response.status === 204 || response.status === 205) {
+    return null
   }
 
   return response.json()
