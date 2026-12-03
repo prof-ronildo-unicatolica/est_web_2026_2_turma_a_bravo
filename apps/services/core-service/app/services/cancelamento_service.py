@@ -2,8 +2,8 @@
 """Servico de cancelamento de reservas - Sprint 8."""
 
 import uuid
-from datetime import datetime, timezone
-from decimal import Decimal
+from datetime import date, datetime, time, timedelta, timezone
+from decimal import Decimal, ROUND_HALF_UP
 
 from sqlalchemy.orm import Session
 
@@ -30,6 +30,8 @@ def efetivar_cancelamento(
     data_cancelamento = datetime.now(timezone.utc)
 
     reserva.status = "Cancelada"
+    reserva.data_cancelamento = data_cancelamento
+    reserva.valor_multa = valor_multa
 
     evento = {
         "tipo_evento": "reserva_cancelada_pelo_cliente",
@@ -56,3 +58,83 @@ def efetivar_cancelamento(
     db.add(registro_outbox)
 
     return reserva
+
+
+class CancelamentoInvalidoError(ValueError):
+    """Cancelamento nao permitido."""
+
+
+def calcular_multa(
+    data_entrada: date,
+    valor_total: Decimal,
+    valor_diaria: Decimal,
+    nao_reembolsavel: bool,
+    agora: datetime | None = None,
+) -> dict:
+    """Calcula multa e reembolso conforme a politica de cancelamento."""
+
+    fuso = timezone(timedelta(hours=-3))
+    agora = agora or datetime.now(fuso)
+
+    if agora.tzinfo is None:
+        raise CancelamentoInvalidoError(
+            "Horario sem fuso definido"
+        )
+
+    agora = agora.astimezone(fuso)
+    checkin = datetime.combine(
+        data_entrada, time(14, 0), tzinfo=fuso
+    )
+
+    if agora.date() >= data_entrada:
+        raise CancelamentoInvalidoError(
+            "Reserva iniciada ou encerrada"
+        )
+
+    prazo_limite = checkin - timedelta(hours=48)
+    dentro_do_prazo = agora <= prazo_limite
+
+    centavos = Decimal("0.01")
+    total = Decimal(str(valor_total)).quantize(
+        centavos, rounding=ROUND_HALF_UP
+    )
+    diaria = Decimal(str(valor_diaria))
+
+    if not total.is_finite() or total <= 0:
+        raise CancelamentoInvalidoError(
+            "Valor total invalido"
+        )
+
+    if nao_reembolsavel:
+        multa = total
+        motivo = "Tarifa nao reembolsavel"
+    elif dentro_do_prazo:
+        multa = Decimal("0.00")
+        motivo = "Cancelamento dentro do prazo"
+    else:
+        if not diaria.is_finite() or diaria <= 0:
+            raise CancelamentoInvalidoError(
+                "Valor da diaria indisponivel"
+            )
+        multa = min(diaria, total)
+        motivo = "Cancelamento fora do prazo"
+
+    multa = multa.quantize(
+        centavos, rounding=ROUND_HALF_UP
+    )
+
+    reembolso = total - multa
+    percentual = (multa / total * 100).quantize(
+        centavos, rounding=ROUND_HALF_UP
+    )
+
+    return {
+        "nao_reembolsavel": nao_reembolsavel,
+        "dentro_do_prazo": dentro_do_prazo,
+        "prazo_limite": prazo_limite,
+        "valor_total": total,
+        "valor_multa": multa,
+        "percentual_multa": percentual,
+        "valor_reembolso": reembolso,
+        "motivo": motivo,
+    }
