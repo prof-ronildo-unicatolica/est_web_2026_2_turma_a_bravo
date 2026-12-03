@@ -1,5 +1,6 @@
 import uuid
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.cidade import Cidade
@@ -31,7 +32,18 @@ class CidadeRepository:
         return self.db.query(Cidade).order_by(Cidade.nome).all()
 
     def get_by_id(self, cidade_id: uuid.UUID) -> Cidade | None:
-        return self.db.query(Cidade).filter(Cidade.id == cidade_id).first()
+        return (
+            self.db.query(Cidade)
+            .filter(Cidade.id == cidade_id)
+            .first()
+        )
+
+    def get_by_nome(self, nome: str) -> Cidade | None:
+        return (
+            self.db.query(Cidade)
+            .filter(func.lower(Cidade.nome) == nome.strip().lower())
+            .first()
+        )
 
     def update(
         self,

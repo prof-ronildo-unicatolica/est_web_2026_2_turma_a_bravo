@@ -23,16 +23,22 @@ Atualmente, o projeto inclui uma estrutura de tutorial acadêmico que demonstra 
 Certifique-se de que os containers do banco de dados estejam rodando na raiz do projeto:
 ```bash
 # Na raiz do monorepo:
-docker compose up -d
+# Configure primeiro o .env da raiz conforme o README principal.
+docker compose up -d postgres mongodb rabbitmq
 ```
 
 ### 2. Configurar o Arquivo de Variáveis (.env)
-Duplique o arquivo de modelo `env_example` com o nome `.env`:
-* **Linux/macOS**: `cp env_example .env`
-* **Windows (PowerShell)**: `copy env_example .env`
+Duplique o arquivo de modelo `.env.exemplo` com o nome `.env`:
+* **Linux/macOS**: `cp .env.exemplo .env`
+* **Windows (PowerShell)**: `Copy-Item .env.exemplo .env`
 
 ---
 
+
+Preencha as variáveis obrigatórias no `.env` do Core Service:
+POSTGRES_PASSWORD, MONGODB_URL, RABBITMQ_URL e SECRET_KEY.
+Para execução local, utilize localhost nas conexões e as credenciais configuradas nos respectivos serviços.
+Nunca versione o arquivo `.env` real.
 ### 3. Instalação e Execução
 
 #### Opção A: Com Virtualenv Padrão (`venv`)
@@ -108,7 +114,7 @@ Após iniciar o servidor, acesse a documentação interativa oficial do Swagger 
 │   ├── repositories/         # Camada de abstracao de dados (queries SQL)
 │   ├── services/             # Logica de negocio intermediaria
 │   └── main.py               # Inicializador do app FastAPI e eventos de startup
-├── env_example               # Template visível de variáveis de ambiente para os alunos
+├── .env.exemplo               # Template visível de variáveis de ambiente para os alunos
 ├── pyproject.toml            # Arquivo de dependências do Poetry
 └── requirements.txt          # Dependências legíveis para instalação via pip tradicional
 ```

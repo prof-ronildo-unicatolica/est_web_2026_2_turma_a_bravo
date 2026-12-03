@@ -10,6 +10,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Admin from './pages/Admin'
 import Checkout from './pages/Checkout'
 import MinhasReservas from './pages/MinhasReservas'
+import ReservaStatus from './pages/ReservaStatus'
 
 export default function App() {
   return (
@@ -76,6 +77,7 @@ export default function App() {
               <Route path="/perfil" element={<ProtectedRoute><Perfil /></ProtectedRoute>} />
               <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
               <Route path="/minhas-reservas" element={<ProtectedRoute><MinhasReservas /></ProtectedRoute>} />
+              <Route path="/reservas/:id" element={<ProtectedRoute><ReservaStatus /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
             </Routes>
           </div>

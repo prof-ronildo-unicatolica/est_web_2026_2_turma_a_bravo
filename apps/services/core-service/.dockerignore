@@ -7,3 +7,10 @@ __pycache__
 .pytest_cache
 .ruff_cache
 test.db
+.env
+.env.*
+!.env.exemplo
+node_modules
+.coverage
+*.pem
+*.key
