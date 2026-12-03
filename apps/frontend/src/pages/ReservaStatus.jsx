@@ -4,21 +4,46 @@ import { apiFetch } from '../services/api'
 import { formatarMoeda, paraCentavos } from '../utils/precificacao'
 
 const INTERVALO_MS = 3000
+const STATUS_EM_ANDAMENTO = ['Pendente', 'Processando']
 
 function formatarData(dataIso) {
   return dataIso.split('-').reverse().join('/')
 }
 
-export default function ReservaStatus() {
-  const { id } = useParams()
+function emAndamento(reserva) {
+  return STATUS_EM_ANDAMENTO.includes(reserva.status)
+}
+
+// Erros que nao adianta repetir: sessao expirada (401) e reserva inexistente (404).
+function erroDefinitivo(erro) {
+  return erro.message === '401' || erro.status === 404
+}
+
+function descreverHospedes(reserva) {
+  const { quantidade_adultos: adultos, quantidade_criancas: criancas } = reserva
+  const criancasTexto = criancas > 0 ? `, ${criancas} criança(s)` : ''
+  return `${adultos} adulto(s)${criancasTexto} (${adultos + criancas} no total)`
+}
+
+async function buscarHotelEQuarto(quartoId) {
+  const [quartos, hoteis] = await Promise.all([apiFetch('/quartos'), apiFetch('/hoteis')])
+  const quarto = quartos.find((item) => item.id === quartoId)
+  const hotel = quarto ? hoteis.find((item) => item.id === quarto.hotel_id) : null
+  return { quarto, hotel }
+}
+
+// Consulta a reserva a cada 3 segundos enquanto ela estiver em andamento.
+function useReserva(id) {
   const [reserva, setReserva] = useState(null)
   const [erro, setErro] = useState('')
-  const [detalhes, setDetalhes] = useState(null)
 
-  // Consulta o status da reserva a cada 3 segundos enquanto ela estiver em andamento.
   useEffect(() => {
     let ativo = true
     let temporizador = null
+
+    function agendar() {
+      temporizador = setTimeout(consultar, INTERVALO_MS)
+    }
 
     async function consultar() {
       try {
@@ -26,16 +51,11 @@ export default function ReservaStatus() {
         if (!ativo) return
         setReserva(dados)
         setErro('')
-        if (dados.status === 'Pendente' || dados.status === 'Processando') {
-          temporizador = setTimeout(consultar, INTERVALO_MS)
-        }
+        if (emAndamento(dados)) agendar()
       } catch (e) {
         if (!ativo) return
         setErro(e.message)
-        // Falha de rede ou do servidor: tenta de novo. 401 e 404 nao adianta repetir.
-        if (e.message !== '401' && e.status !== 404) {
-          temporizador = setTimeout(consultar, INTERVALO_MS)
-        }
+        if (!erroDefinitivo(e)) agendar()
       }
     }
 
@@ -47,19 +67,22 @@ export default function ReservaStatus() {
     }
   }, [id])
 
-  // Quando a reserva e confirmada, busca nome do hotel e tipo do quarto para o voucher.
-  const status = reserva ? reserva.status : ''
-  const quartoId = reserva ? reserva.quarto_id : ''
+  return { reserva, erro }
+}
+
+// Quando a reserva e confirmada, busca hotel e tipo do quarto para o voucher.
+function useDetalhesDoQuarto(reserva) {
+  const [detalhes, setDetalhes] = useState(null)
+  const confirmada = reserva?.status === 'Confirmada'
+  const quartoId = reserva?.quarto_id
 
   useEffect(() => {
-    if (status !== 'Confirmada') return undefined
+    if (!confirmada) return undefined
     let ativo = true
 
-    Promise.all([apiFetch('/quartos'), apiFetch('/hoteis')])
-      .then(([quartos, hoteis]) => {
-        const quarto = quartos.find((item) => item.id === quartoId)
-        const hotel = quarto ? hoteis.find((item) => item.id === quarto.hotel_id) : null
-        if (ativo) setDetalhes({ quarto, hotel })
+    buscarHotelEQuarto(quartoId)
+      .then((dados) => {
+        if (ativo) setDetalhes(dados)
       })
       .catch(() => {
         // O voucher funciona sem esses detalhes.
@@ -68,108 +91,95 @@ export default function ReservaStatus() {
     return () => {
       ativo = false
     }
-  }, [status, quartoId])
+  }, [confirmada, quartoId])
 
-  if (erro === '401') {
-    return <Navigate to="/login" replace />
-  }
+  return detalhes
+}
 
-  if (!reserva) {
-    if (erro) {
-      return (
-        <div className="alert alert-danger">
-          Não foi possível consultar a reserva: {erro}
-          <div className="mt-3">
-            <Link className="btn btn-outline-primary btn-sm" to="/checkout">
-              Voltar ao checkout
-            </Link>
-          </div>
-        </div>
-      )
-    }
-    return <div className="alert alert-info">Carregando reserva...</div>
-  }
-
-  const codigo = reserva.id.slice(0, 8).toUpperCase()
-
-  // --- Processando ---
-  if (reserva.status === 'Pendente' || reserva.status === 'Processando') {
-    return (
-      <div className="card shadow-sm text-center">
-        <div className="card-body py-5">
-          <div className="spinner-border text-primary mb-3" role="status">
-            <span className="visually-hidden">Processando...</span>
-          </div>
-          <h2 className="h4">Processando sua reserva</h2>
-          <p className="text-secondary mb-1">
-            Estamos verificando a disponibilidade e confirmando o pagamento.
-          </p>
-          <p className="text-secondary small mb-0">
-            Código {codigo} · atualizando a cada 3 segundos
-          </p>
-          {erro && (
-            <div className="alert alert-warning small mt-3 mb-0">
-              Falha ao atualizar ({erro}). Tentando novamente...
-            </div>
-          )}
-        </div>
+function ErroConsulta({ mensagem }) {
+  return (
+    <div className="alert alert-danger">
+      Não foi possível consultar a reserva: {mensagem}
+      <div className="mt-3">
+        <Link className="btn btn-outline-primary btn-sm" to="/checkout">
+          Voltar ao checkout
+        </Link>
       </div>
-    )
-  }
+    </div>
+  )
+}
 
-  // --- Voucher ---
-  if (reserva.status === 'Confirmada') {
-    const hotel = detalhes ? detalhes.hotel : null
-    const quarto = detalhes ? detalhes.quarto : null
-    const hospedes = reserva.quantidade_adultos + reserva.quantidade_criancas
-
-    return (
-      <div className="card shadow-sm border-success">
-        <div className="card-header bg-success text-white">
-          <h2 className="h4 mb-0">Reserva confirmada</h2>
-        </div>
-        <div className="card-body">
-          <p className="text-secondary mb-3">Voucher nº {codigo}</p>
-
-          <dl className="row mb-0">
-            <dt className="col-sm-4">Hotel</dt>
-            <dd className="col-sm-8">{hotel ? hotel.nome : '—'}</dd>
-
-            <dt className="col-sm-4">Quarto</dt>
-            <dd className="col-sm-8">{quarto ? quarto.tipo : '—'}</dd>
-
-            <dt className="col-sm-4">Entrada</dt>
-            <dd className="col-sm-8">{formatarData(reserva.data_entrada)}</dd>
-
-            <dt className="col-sm-4">Saída</dt>
-            <dd className="col-sm-8">{formatarData(reserva.data_saida)}</dd>
-
-            <dt className="col-sm-4">Hóspedes</dt>
-            <dd className="col-sm-8">
-              {reserva.quantidade_adultos} adulto(s)
-              {reserva.quantidade_criancas > 0 && `, ${reserva.quantidade_criancas} criança(s)`}
-              {' '}({hospedes} no total)
-            </dd>
-
-            <dt className="col-sm-4">Valor total</dt>
-            <dd className="col-sm-8 fw-bold">
-              {formatarMoeda(paraCentavos(reserva.valor_total))}
-            </dd>
-          </dl>
-        </div>
-        <div className="card-footer d-flex gap-2">
-          <button type="button" className="btn btn-outline-secondary" onClick={() => window.print()}>
-            Imprimir voucher
-          </button>
-          <Link className="btn btn-primary" to="/checkout">
-            Nova reserva
-          </Link>
-        </div>
+function Processando({ codigo, erro }) {
+  return (
+    <div className="card shadow-sm text-center">
+      <div className="card-body py-5">
+        <output className="spinner-border text-primary mb-3">
+          <span className="visually-hidden">Processando...</span>
+        </output>
+        <h2 className="h4">Processando sua reserva</h2>
+        <p className="text-secondary mb-1">
+          Estamos verificando a disponibilidade e confirmando o pagamento.
+        </p>
+        <p className="text-secondary small mb-0">
+          Código {codigo} · atualizando a cada 3 segundos
+        </p>
+        {erro && (
+          <div className="alert alert-warning small mt-3 mb-0">
+            Falha ao atualizar ({erro}). Tentando novamente...
+          </div>
+        )}
       </div>
-    )
-  }
+    </div>
+  )
+}
 
-  // --- Erro (Cancelada ou qualquer outro status final) ---
+function Voucher({ reserva, codigo, detalhes }) {
+  const hotel = detalhes?.hotel
+  const quarto = detalhes?.quarto
+
+  return (
+    <div className="card shadow-sm border-success">
+      <div className="card-header bg-success text-white">
+        <h2 className="h4 mb-0">Reserva confirmada</h2>
+      </div>
+      <div className="card-body">
+        <p className="text-secondary mb-3">Voucher nº {codigo}</p>
+
+        <dl className="row mb-0">
+          <dt className="col-sm-4">Hotel</dt>
+          <dd className="col-sm-8">{hotel?.nome ?? '—'}</dd>
+
+          <dt className="col-sm-4">Quarto</dt>
+          <dd className="col-sm-8">{quarto?.tipo ?? '—'}</dd>
+
+          <dt className="col-sm-4">Entrada</dt>
+          <dd className="col-sm-8">{formatarData(reserva.data_entrada)}</dd>
+
+          <dt className="col-sm-4">Saída</dt>
+          <dd className="col-sm-8">{formatarData(reserva.data_saida)}</dd>
+
+          <dt className="col-sm-4">Hóspedes</dt>
+          <dd className="col-sm-8">{descreverHospedes(reserva)}</dd>
+
+          <dt className="col-sm-4">Valor total</dt>
+          <dd className="col-sm-8 fw-bold">
+            {formatarMoeda(paraCentavos(reserva.valor_total))}
+          </dd>
+        </dl>
+      </div>
+      <div className="card-footer d-flex gap-2">
+        <button type="button" className="btn btn-outline-secondary" onClick={() => window.print()}>
+          Imprimir voucher
+        </button>
+        <Link className="btn btn-primary" to="/checkout">
+          Nova reserva
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+function Cancelada({ codigo }) {
   return (
     <div className="card shadow-sm border-danger">
       <div className="card-header bg-danger text-white">
@@ -189,4 +199,25 @@ export default function ReservaStatus() {
       </div>
     </div>
   )
+}
+
+export default function ReservaStatus() {
+  const { id } = useParams()
+  const { reserva, erro } = useReserva(id)
+  const detalhes = useDetalhesDoQuarto(reserva)
+
+  if (erro === '401') return <Navigate to="/login" replace />
+
+  if (!reserva) {
+    if (erro) return <ErroConsulta mensagem={erro} />
+    return <div className="alert alert-info">Carregando reserva...</div>
+  }
+
+  const codigo = reserva.id.slice(0, 8).toUpperCase()
+
+  if (emAndamento(reserva)) return <Processando codigo={codigo} erro={erro} />
+  if (reserva.status === 'Confirmada') {
+    return <Voucher reserva={reserva} codigo={codigo} detalhes={detalhes} />
+  }
+  return <Cancelada codigo={codigo} />
 }

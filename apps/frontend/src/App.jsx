@@ -9,6 +9,7 @@ import Perfil from './pages/Perfil'
 import ProtectedRoute from './components/ProtectedRoute'
 import Admin from './pages/Admin'
 import Checkout from './pages/Checkout'
+import MinhasReservas from './pages/MinhasReservas'
 import ReservaStatus from './pages/ReservaStatus'
 
 export default function App() {
@@ -37,6 +38,9 @@ export default function App() {
               </li>
               <li className="nav-item">
                 <Link className="nav-link" to="/checkout">Reservar</Link>
+              </li>
+                <li className="nav-item">
+                <Link className="nav-link" to="/minhas-reservas">Minhas reservas</Link>
               </li>
               <li className="nav-item">
                 <Link className="nav-link" to="/admin">Admin</Link>
@@ -72,6 +76,7 @@ export default function App() {
               <Route path="/cadastro" element={<Cadastro />} />
               <Route path="/perfil" element={<ProtectedRoute><Perfil /></ProtectedRoute>} />
               <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+              <Route path="/minhas-reservas" element={<ProtectedRoute><MinhasReservas /></ProtectedRoute>} />
               <Route path="/reservas/:id" element={<ProtectedRoute><ReservaStatus /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
             </Routes>

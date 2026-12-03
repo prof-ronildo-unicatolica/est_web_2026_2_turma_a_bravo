@@ -4,6 +4,7 @@
 import logging
 import uuid
 
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -13,7 +14,17 @@ from app.models.evento_outbox import EventoOutbox
 from app.models.quarto import Quarto
 from app.models.reserva import Reserva
 from app.models.tarifa_temporada import TarifaTemporada
-from app.schemas.reserva import ReservaCreateSchema, ReservaResponseSchema
+from app.schemas.reserva import (
+    ReservaCreateSchema,
+    ReservaResponseSchema,
+    MultaCancelamentoSchema,
+    CancelamentoResponseSchema,
+)
+from app.services.cancelamento_service import (
+    CancelamentoInvalidoError,
+    calcular_multa,
+    efetivar_cancelamento,
+)
 from app.services.reserva_service import (
     EntradaCotacao,
     ReservaInvalidaError,
@@ -113,6 +124,8 @@ async def solicitar_reserva(
         quantidade_adultos=payload.quantidade_adultos,
         quantidade_criancas=len(payload.idades_criancas),
         valor_total=cotacao.total,
+        nao_reembolsavel=payload.nao_reembolsavel,
+        valor_diaria=cotacao.detalhe_noites[0].valor,
         status="Pendente",
     )
 
@@ -193,3 +206,165 @@ def consultar_reserva(
     ):
         raise HTTPException(status_code=404, detail="Reserva nao encontrada")
     return reserva
+
+
+@router.post(
+    "/{reserva_id}/cancelar",
+    response_model=CancelamentoResponseSchema,
+    status_code=status.HTTP_200_OK,
+)
+async def cancelar_reserva(
+    reserva_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(get_current_user),
+):
+    """Cancela a reserva, calcula multas e registra auditoria no Outbox."""
+
+    try:
+        # Bloqueia o quarto antes de atualizar a reserva,
+        # seguindo a ordem de bloqueio do reservation_worker.
+        reserva_consulta = (
+            db.query(Reserva)
+            .filter(
+                Reserva.id == reserva_id,
+                Reserva.cliente_email == usuario["email"],
+            )
+            .first()
+        )
+
+        if reserva_consulta is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Reserva nao encontrada",
+            )
+
+        quarto = (
+            db.query(Quarto)
+            .filter(Quarto.id == reserva_consulta.quarto_id)
+            .populate_existing()
+            .with_for_update()
+            .first()
+        )
+
+        if quarto is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Quarto da reserva nao encontrado",
+            )
+
+        reserva = (
+            db.query(Reserva)
+            .filter(
+                Reserva.id == reserva_id,
+                Reserva.cliente_email == usuario["email"],
+            )
+            .populate_existing()
+            .with_for_update()
+            .first()
+        )
+
+        if reserva is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Reserva nao encontrada",
+            )
+
+        if reserva.status == "Cancelada":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Esta reserva ja esta cancelada",
+            )
+
+        if reserva.status not in ("Pendente", "Confirmada"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="O status atual nao permite cancelamento",
+            )
+
+        resultado = _simular_multa(reserva)
+
+        efetivar_cancelamento(
+            db=db,
+            reserva=reserva,
+            valor_multa=resultado["valor_multa"],
+            valor_reembolso=resultado["valor_reembolso"],
+        )
+
+        resposta = CancelamentoResponseSchema(
+            **resultado,
+            status=reserva.status,
+            data_cancelamento=reserva.data_cancelamento,
+        )
+
+        db.commit()
+
+        return resposta
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception as erro:
+        db.rollback()
+        logger.exception(
+            "Erro ao processar cancelamento da reserva %s",
+            reserva_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Nao foi possivel processar o cancelamento",
+        ) from erro
+
+
+def _simular_multa(reserva: Reserva) -> dict:
+    """Valida a reserva e calcula a politica de cancelamento."""
+
+    if reserva.status not in ("Pendente", "Confirmada"):
+        raise HTTPException(
+            status_code=409,
+            detail="O status atual nao permite cancelamento",
+        )
+
+    try:
+        resultado = calcular_multa(
+            data_entrada=reserva.data_entrada,
+            valor_total=reserva.valor_total,
+            valor_diaria=reserva.valor_diaria,
+            nao_reembolsavel=reserva.nao_reembolsavel,
+        )
+    except CancelamentoInvalidoError as erro:
+        raise HTTPException(
+            status_code=409,
+            detail=str(erro),
+        ) from erro
+
+    return {"reserva_id": reserva.id, **resultado}
+
+
+@router.get(
+    "/{reserva_id}/multa",
+    response_model=MultaCancelamentoSchema,
+)
+def consultar_multa(
+    reserva_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(get_current_user),
+):
+    """Consulta multa e reembolso sem alterar a reserva."""
+
+    reserva = (
+        db.query(Reserva)
+        .filter(
+            Reserva.id == reserva_id,
+            Reserva.cliente_email == usuario["email"],
+        )
+        .first()
+    )
+
+    if reserva is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Reserva nao encontrada",
+        )
+
+    return _simular_multa(reserva)
