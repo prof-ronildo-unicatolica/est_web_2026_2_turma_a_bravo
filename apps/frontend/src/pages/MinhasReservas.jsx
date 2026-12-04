@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../services/api'
 import StatusBadge from '../components/StatusBadge'
+import CancelarReservaModal from '../components/CancelarReservaModal'
+import { cancelarReserva, consultarMulta } from '../services/cancelamento'
+import {
+  dataLimiteCancelamento,
+  normalizarMulta,
+  podeCancelar,
+  resumirCancelamento,
+} from '../utils/cancelamento'
 import {
   LISTA_STATUS,
   codigoCurto,
@@ -15,7 +23,7 @@ import {
   ordenarMaisRecentes,
 } from '../utils/reservas'
 
-const ENDPOINT_RESERVAS = '/reservas/minhas'
+const ENDPOINT_RESERVAS = '/reservas'
 
 export default function MinhasReservas() {
   const navigate = useNavigate()
@@ -26,6 +34,10 @@ export default function MinhasReservas() {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [filtro, setFiltro] = useState('')
+  const [aviso, setAviso] = useState(null)
+  const [alvo, setAlvo] = useState(null)
+  const [modal, setModal] = useState({ estado: 'carregando', multa: null, erro: '' })
+  const consultaAtual = useRef(0)
 
   const carregar = useCallback(async () => {
     setCarregando(true)
@@ -70,6 +82,69 @@ export default function MinhasReservas() {
   const contagem = useMemo(() => contarPorStatus(reservas), [reservas])
   const visiveis = useMemo(() => filtrarPorStatus(reservas, filtro), [reservas, filtro])
 
+  function tratarSessaoExpirada(erroApi) {
+    if (erroApi.message === '401') {
+      navigate('/login')
+      return true
+    }
+    return false
+  }
+
+  async function abrirCancelamento(reserva) {
+    const consulta = ++consultaAtual.current
+    setAviso(null)
+    setAlvo(reserva)
+    setModal({ estado: 'carregando', multa: null, erro: '' })
+
+    try {
+      const multa = normalizarMulta(await consultarMulta(reserva.id))
+      if (consulta !== consultaAtual.current) return
+      setModal({ estado: 'pronto', multa, erro: '' })
+    } catch (erroApi) {
+      if (consulta !== consultaAtual.current || tratarSessaoExpirada(erroApi)) return
+      setModal({
+        estado: 'erro',
+        multa: null,
+        erro: erroApi.message || 'Não foi possível calcular a multa. Tente novamente.',
+      })
+    }
+  }
+
+  function fecharCancelamento() {
+    consultaAtual.current += 1
+    setAlvo(null)
+  }
+
+  async function confirmarCancelamento() {
+    if (!alvo || !modal.multa) return
+    const reserva = alvo
+    setModal((atual) => ({ ...atual, estado: 'cancelando', erro: '' }))
+
+    try {
+      const resultado = await cancelarReserva(reserva.id)
+      setReservas((lista) =>
+        lista.map((item) =>
+          item.id === reserva.id
+            ? { ...item, status: resultado.status ?? 'Cancelada', valor_multa: resultado.valor_multa }
+            : item,
+        ),
+      )
+      setAlvo(null)
+      setAviso({
+        tipo: 'success',
+        texto: resumirCancelamento(codigoCurto(reserva.id), resultado.valor_multa),
+      })
+    } catch (erroApi) {
+      if (tratarSessaoExpirada(erroApi)) return
+      setModal((atual) => ({
+        ...atual,
+        estado: 'pronto',
+        erro: erroApi.message || 'Não foi possível cancelar a reserva. Tente novamente.',
+      }))
+      if (erroApi.status === 404 || erroApi.status === 409) carregar()
+    }
+  }
+
   function descreverQuarto(reserva) {
     const quarto = quartoPorId[reserva.quarto_id]
     if (!quarto) return { hotel: 'Quarto', tipo: codigoCurto(reserva.quarto_id) }
@@ -98,6 +173,13 @@ export default function MinhasReservas() {
             {carregando ? 'Atualizando...' : 'Atualizar'}
           </button>
         </div>
+
+        {aviso && (
+          <div className={`alert alert-${aviso.tipo} alert-dismissible`} role="status">
+            {aviso.texto}
+            <button type="button" className="btn-close" aria-label="Fechar" onClick={() => setAviso(null)} />
+          </div>
+        )}
 
         {erro && (
           <div className="alert alert-danger d-flex justify-content-between align-items-center">
@@ -160,6 +242,7 @@ export default function MinhasReservas() {
                       <th>Hóspedes</th>
                       <th className="text-end">Valor</th>
                       <th>Status</th>
+                      <th className="text-end">Ações</th>
                     </tr>
                   </thead>
 
@@ -190,6 +273,35 @@ export default function MinhasReservas() {
                           <td className="text-end fw-semibold">{formatarValor(reserva.valor_total)}</td>
                           <td>
                             <StatusBadge status={reserva.status} />
+                            {reserva.status === 'Cancelada' && Number(reserva.valor_multa) > 0 && (
+                              <div>
+                                <small className="text-muted">
+                                  Multa: {formatarValor(reserva.valor_multa)}
+                                </small>
+                              </div>
+                            )}
+                          </td>
+                          <td className="text-end">
+                            {podeCancelar(reserva) ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline-danger btn-sm"
+                                  onClick={() => abrirCancelamento(reserva)}
+                                >
+                                  Cancelar reserva
+                                </button>
+                                {dataLimiteCancelamento(reserva) && (
+                                  <div>
+                                    <small className="text-muted">
+                                      Sem multa até {formatarDataHora(dataLimiteCancelamento(reserva))}
+                                    </small>
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-muted">-</span>
+                            )}
                           </td>
                         </tr>
                       )
@@ -201,6 +313,19 @@ export default function MinhasReservas() {
           </>
         )}
       </div>
+
+      {alvo && (
+        <CancelarReservaModal
+          codigo={codigoCurto(alvo.id)}
+          descricao={descreverQuarto(alvo)}
+          reserva={alvo}
+          estado={modal.estado}
+          multa={modal.multa}
+          erro={modal.erro}
+          onConfirmar={confirmarCancelamento}
+          onFechar={fecharCancelamento}
+        />
+      )}
     </div>
   )
 }
