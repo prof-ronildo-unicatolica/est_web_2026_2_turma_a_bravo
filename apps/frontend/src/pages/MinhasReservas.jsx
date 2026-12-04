@@ -23,7 +23,6 @@ import {
   ordenarMaisRecentes,
 } from '../utils/reservas'
 
-// GET /reservas lista so as reservas do usuario autenticado.
 const ENDPOINT_RESERVAS = '/reservas'
 
 export default function MinhasReservas() {
@@ -36,7 +35,6 @@ export default function MinhasReservas() {
   const [erro, setErro] = useState('')
   const [filtro, setFiltro] = useState('')
   const [aviso, setAviso] = useState(null)
-  // Reserva em processo de cancelamento + estado do modal de confirmacao.
   const [alvo, setAlvo] = useState(null)
   const [modal, setModal] = useState({ estado: 'carregando', multa: null, erro: '' })
   const consultaAtual = useRef(0)
@@ -143,7 +141,6 @@ export default function MinhasReservas() {
         estado: 'pronto',
         erro: erroApi.message || 'Não foi possível cancelar a reserva. Tente novamente.',
       }))
-      // 404/409: a reserva mudou (ja cancelada, iniciada...); atualiza a lista.
       if (erroApi.status === 404 || erroApi.status === 409) carregar()
     }
   }
