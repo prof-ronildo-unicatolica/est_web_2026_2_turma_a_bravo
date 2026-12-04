@@ -80,6 +80,10 @@ def _resposta_hotel(
         diaria=hotel.diaria or "R$ 0",
     )
 
+@router.put(
+    "/cidades/{cidade_id}",
+    response_model=CidadeResponseSchema,
+    responses={404: {"description": "Cidade não encontrada"}},
 
 @router.get(
     "/cidades/",
@@ -180,6 +184,10 @@ async def atualizar_cidade(
         db, mongo_db, hotel_ids
     )
 
+@router.delete(
+    "/cidades/{cidade_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"description": "Cidade não encontrada"}},
     return _resposta_cidade(cidade, payload.status)
 
 
@@ -229,6 +237,7 @@ def listar_hoteis(
         for hotel in hoteis
     ]
 
+@router.post("/hoteis", response_model=HotelResponseSchema, status_code=status.HTTP_201_CREATED)
 
 @router.get(
     "/hoteis/{hotel_id}",
@@ -279,6 +288,10 @@ async def criar_hotel(
         payload.status or "Ativo",
     )
 
+@router.put(
+    "/hoteis/{hotel_id}",
+    response_model=HotelResponseSchema,
+    responses={404: {"description": "Hotel ou cidade não encontrados"}},
 
 @router.put(
     "/hoteis/{hotel_id}",
@@ -313,6 +326,10 @@ async def atualizar_hotel(
         payload.status or "Ativo",
     )
 
+@router.delete(
+    "/hoteis/{hotel_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"description": "Hotel não encontrado"}},
 
 @router.delete(
     "/hoteis/{hotel_id}",
