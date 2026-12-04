@@ -2,25 +2,26 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
-class CidadeCreateSchema(BaseModel):
-    nome: str = Field(..., min_length=2, max_length=100)
-    uf: str = Field(..., min_length=2, max_length=2)
-    status: str | None = Field(default="Ativa")
-
-
-class CidadeUpdateSchema(BaseModel):
-    nome: str = Field(..., min_length=2, max_length=100)
-    uf: str = Field(..., min_length=2, max_length=2)
-    status: str | None = Field(default="Ativa")
+from app.schemas.cidade import (
+    CidadeCreateSchema as CidadeCreateBaseSchema,
+)
+from app.schemas.cidade import (
+    CidadeResponseSchema as CidadeBaseSchema,
+)
+from app.schemas.cidade import (
+    CidadeUpdateSchema as CidadeUpdateBaseSchema,
+)
 
 
-class CidadeResponseSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class CidadeCreateSchema(CidadeCreateBaseSchema):
+    status: str | None = "Ativa"
 
-    id: uuid.UUID
-    nome: str
-    uf: str
+
+class CidadeUpdateSchema(CidadeUpdateBaseSchema):
+    status: str | None = None
+
+
+class CidadeResponseSchema(CidadeBaseSchema):
     hoteis: int = 0
     status: str = "Ativa"
 
@@ -30,17 +31,21 @@ class HotelCreateSchema(BaseModel):
     endereco: str = Field(..., min_length=2, max_length=150)
     estrelas: int = Field(..., ge=1, le=5)
     cidade_id: uuid.UUID
-    status: str | None = Field(default="Ativo")
-    diaria: str | None = Field(default="R$ 0")
+    status: str | None = "Ativo"
+    diaria: str | None = Field(default="R$ 0", max_length=50)
 
 
 class HotelUpdateSchema(BaseModel):
-    nome: str = Field(..., min_length=2, max_length=100)
-    endereco: str = Field(..., min_length=2, max_length=150)
-    estrelas: int = Field(..., ge=1, le=5)
-    cidade_id: uuid.UUID
-    status: str | None = Field(default="Ativo")
-    diaria: str | None = Field(default="R$ 0")
+    nome: str | None = Field(
+        default=None, min_length=2, max_length=100
+    )
+    endereco: str | None = Field(
+        default=None, min_length=2, max_length=150
+    )
+    estrelas: int | None = Field(default=None, ge=1, le=5)
+    cidade_id: uuid.UUID | None = None
+    status: str | None = None
+    diaria: str | None = Field(default=None, max_length=50)
 
 
 class HotelResponseSchema(BaseModel):
@@ -52,5 +57,6 @@ class HotelResponseSchema(BaseModel):
     estrelas: int
     cidade_id: uuid.UUID
     cidade_nome: str | None = None
+    cidade: CidadeBaseSchema
     status: str = "Ativo"
     diaria: str = "R$ 0"

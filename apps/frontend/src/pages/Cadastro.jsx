@@ -55,8 +55,8 @@ export default function Cadastro() {
 
         <form onSubmit={handleSubmit}>
           <div className="mb-3">
-            <label className="form-label">Nome</label>
-            <input
+            <label htmlFor="cadastro-nome" className="form-label">Nome</label>
+            <input id="cadastro-nome"
               type="text"
               className="form-control"
               value={nome}
@@ -66,8 +66,8 @@ export default function Cadastro() {
           </div>
 
           <div className="mb-3">
-            <label className="form-label">E-mail</label>
-            <input
+            <label htmlFor="cadastro-email" className="form-label">E-mail</label>
+            <input id="cadastro-email"
               type="email"
               className="form-control"
               value={email}
@@ -77,8 +77,8 @@ export default function Cadastro() {
           </div>
 
           <div className="mb-3">
-            <label className="form-label">Senha</label>
-            <input
+            <label htmlFor="cadastro-senha" className="form-label">Senha</label>
+            <input id="cadastro-senha"
               type="password"
               className="form-control"
               value={senha}

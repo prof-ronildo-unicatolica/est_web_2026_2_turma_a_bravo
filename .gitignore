@@ -46,3 +46,6 @@ Thumbs.db
 *.db
 
 _raw/
+
+# Permite versionar modelos sem credenciais
+!.env.exemplo

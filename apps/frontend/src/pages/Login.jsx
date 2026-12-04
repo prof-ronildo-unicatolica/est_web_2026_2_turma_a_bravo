@@ -32,8 +32,8 @@ export default function Login() {
 
         <form onSubmit={handleSubmit}>
           <div className="mb-3">
-            <label className="form-label">E-mail</label>
-            <input
+            <label htmlFor="login-email" className="form-label">E-mail</label>
+            <input id="login-email"
               type="email"
               className="form-control"
               value={email}
@@ -43,8 +43,8 @@ export default function Login() {
           </div>
 
           <div className="mb-3">
-            <label className="form-label">Senha</label>
-            <input
+            <label htmlFor="login-senha" className="form-label">Senha</label>
+            <input id="login-senha"
               type="password"
               className="form-control"
               value={senha}

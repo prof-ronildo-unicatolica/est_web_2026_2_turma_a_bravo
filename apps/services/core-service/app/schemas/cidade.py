@@ -23,3 +23,18 @@ class CidadeResponseSchema(BaseModel):
     nome: str
     uf: str
     limite_territorial: dict[str, Any] | None = None
+
+
+class HotelResumoSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    nome: str
+    endereco: str
+    estrelas: int
+    cidade_id: uuid.UUID
+    diaria: str = "R$ 0"
+
+
+class CidadeComHoteisSchema(CidadeResponseSchema):
+    hoteis: list[HotelResumoSchema] = Field(default_factory=list)

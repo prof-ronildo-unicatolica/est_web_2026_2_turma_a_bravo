@@ -1,4 +1,4 @@
-def test_listar_tarifas_temporada(client):
+﻿def test_listar_tarifas_temporada(client):
     response = client.get("/api/v1/tarifas-temporada")
 
     assert response.status_code == 200
@@ -17,12 +17,14 @@ def test_criar_tarifa_temporada(client):
 
     cidade = client.post(
         "/api/v1/cidades",
+        headers=headers,
         json={"nome": "Fortaleza", "uf": "CE"},
     )
     assert cidade.status_code == 201
 
     hotel = client.post(
         "/api/v1/hoteis",
+        headers=headers,
         json={
             "nome": "Hotel Praia",
             "cidade_id": cidade.json()["id"],
@@ -71,12 +73,14 @@ def test_atualizar_tarifa_temporada(client):
 
     cidade = client.post(
         "/api/v1/cidades",
+        headers=headers,
         json={"nome": "Quixada", "uf": "CE"},
     )
     assert cidade.status_code == 201
 
     hotel = client.post(
         "/api/v1/hoteis",
+        headers=headers,
         json={
             "nome": "Hotel Central",
             "cidade_id": cidade.json()["id"],
@@ -128,12 +132,14 @@ def test_excluir_tarifa_temporada(client):
 
     cidade = client.post(
         "/api/v1/cidades",
+        headers=headers,
         json={"nome": "Banabuiu", "uf": "CE"},
     )
     assert cidade.status_code == 201
 
     hotel = client.post(
         "/api/v1/hoteis",
+        headers=headers,
         json={
             "nome": "Hotel Sertao",
             "cidade_id": cidade.json()["id"],
@@ -222,12 +228,14 @@ def test_rejeitar_tarifas_com_periodos_sobrepostos(client):
 
     cidade = client.post(
         "/api/v1/cidades",
+        headers=headers,
         json={"nome": "Quixeramobim", "uf": "CE"},
     )
     assert cidade.status_code == 201
 
     hotel = client.post(
         "/api/v1/hoteis",
+        headers=headers,
         json={
             "nome": "Hotel Central",
             "cidade_id": cidade.json()["id"],
