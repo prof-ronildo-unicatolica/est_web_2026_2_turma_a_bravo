@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../services/api'
+import NotaMedia from '../components/NotaMedia'
 
 const estadoInicial = {
   nome: '',
@@ -258,6 +259,7 @@ export default function Hoteis() {
                         <th>Hotel</th>
                         <th>Cidade</th>
                         <th>Estrelas</th>
+                        <th>Avaliação</th>
                         <th>Diária</th>
                         <th>Status</th>
                         <th className="text-end">Ações</th>
@@ -271,6 +273,12 @@ export default function Hoteis() {
                           </td>
                           <td>{hotel.cidade_nome || hotel.cidade || '—'}</td>
                           <td>{'⭐'.repeat(hotel.estrelas)}</td>
+                          <td>
+                            <NotaMedia
+                              media={hotel.media_avaliacoes}
+                              total={hotel.total_avaliacoes}
+                            />
+                          </td>
                           <td>{hotel.diaria}</td>
                           <td>
                             <span className="city-status">{hotel.status}</span>

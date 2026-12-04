@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../services/api'
+import NotaMedia from '../components/NotaMedia'
 import {
   calcularCotacao,
   calcularServico,
@@ -505,12 +506,15 @@ export default function Checkout() {
               <h4 className="mb-3">Resumo e total</h4>
 
               {hotelSelecionado && (
-                <div className="mb-3">
-                  <div className="fw-semibold">{hotelSelecionado.nome}</div>
-                  {quarto && <div className="text-secondary small">{quarto.tipo}</div>}
-                </div>
-              )}
-
+                  <div className="mb-3">
+                    <div className="fw-semibold">{hotelSelecionado.nome}</div>
+                      <NotaMedia
+                        media={hotelSelecionado.media_avaliacoes}
+                        total={hotelSelecionado.total_avaliacoes}
+                      />
+                       {quarto && <div className="text-secondary small">{quarto.tipo}</div>}
+                    </div>
+                  )}
               {erros.length > 0 && (
                 <ul className="text-secondary small ps-3">
                   {erros.map((erro) => (
