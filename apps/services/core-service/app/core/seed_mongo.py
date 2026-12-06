@@ -82,6 +82,15 @@ async def ensure_catalogo_hoteis(db: AsyncIOMotorDatabase):
                     "bsonType": ["int", "long", "null"],
                     "minimum": 0,
                 },
+                "media_avaliacao": {
+                    "bsonType": ["double", "int", "long", "null"],
+                    "minimum": 1,
+                    "maximum": 5,
+                },
+                "total_avaliacoes": {
+                    "bsonType": ["int", "long"],
+                    "minimum": 0,
+                },
                 "projetado_em": {"bsonType": "date"},
                 "descricao": {"bsonType": "string"},
                 "fotos": {"bsonType": "array", "items": {"bsonType": "string"}},
