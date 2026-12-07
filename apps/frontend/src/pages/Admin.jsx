@@ -50,9 +50,14 @@ export default function Admin() {
           </p>
         </div>
 
-        <Link to="/perfil" className="btn btn-primary btn-lg px-4">
-          Ver perfil
-        </Link>
+        <div className="d-flex gap-2">
+          <Link to="/admin/auditoria" className="btn btn-outline-primary btn-lg px-4">
+            Auditoria
+          </Link>
+          <Link to="/perfil" className="btn btn-primary btn-lg px-4">
+            Ver perfil
+          </Link>
+        </div>
       </div>
 
       {erro && (
