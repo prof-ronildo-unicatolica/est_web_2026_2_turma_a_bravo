@@ -17,6 +17,14 @@ from app.schemas.hotel import (
     HotelResponseSchema,
     HotelUpdateSchema,
 )
+
+from app.services.avaliacao_media import (
+    SEM_AVALIACOES,
+    MediaHotel,
+    media_do_hotel,
+    medias_por_hotel,
+)
+
 from app.services.catalogo_hoteis import sincronizar_hoteis_por_ids
 from app.services.hotel_service import (
     CidadeJaExisteError,
@@ -67,6 +75,7 @@ def _resposta_cidade(
 def _resposta_hotel(
     hotel: Hotel,
     situacao: str = "Ativo",
+    media: MediaHotel = SEM_AVALIACOES,
 ) -> HotelResponseSchema:
     return HotelResponseSchema(
         id=hotel.id,
@@ -78,12 +87,9 @@ def _resposta_hotel(
         cidade=hotel.cidade,
         status=situacao,
         diaria=hotel.diaria or "R$ 0",
+        media_avaliacoes=media[0],
+        total_avaliacoes=media[1],
     )
-
-@router.put(
-    "/cidades/{cidade_id}",
-    response_model=CidadeResponseSchema,
-    responses={404: {"description": "Cidade não encontrada"}},
 
 @router.get(
     "/cidades/",
@@ -118,7 +124,6 @@ def buscar_cidade(
         cidade = service.obter(cidade_id)
 
     return _resposta_cidade(cidade)
-
 
 @router.post(
     "/cidades/",
@@ -184,10 +189,6 @@ async def atualizar_cidade(
         db, mongo_db, hotel_ids
     )
 
-@router.delete(
-    "/cidades/{cidade_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    responses={404: {"description": "Cidade não encontrada"}},
     return _resposta_cidade(cidade, payload.status)
 
 
@@ -232,12 +233,13 @@ def listar_hoteis(
     with _tratar_erros_dominio():
         hoteis = service.listar(cidade_id=cidade_id)
 
+    medias = medias_por_hotel(db, [hotel.id for hotel in hoteis])
+
     return [
-        _resposta_hotel(hotel)
+        _resposta_hotel(hotel, media=medias.get(hotel.id, SEM_AVALIACOES))
         for hotel in hoteis
     ]
 
-@router.post("/hoteis", response_model=HotelResponseSchema, status_code=status.HTTP_201_CREATED)
 
 @router.get(
     "/hoteis/{hotel_id}",
@@ -253,8 +255,10 @@ def obter_hotel(
     with _tratar_erros_dominio():
         hotel = service.obter(hotel_id)
 
-    return _resposta_hotel(hotel)
-
+    return _resposta_hotel(
+        hotel,
+        media=media_do_hotel(db, hotel.id),
+    )
 
 @router.post(
     "/hoteis",
@@ -288,10 +292,6 @@ async def criar_hotel(
         payload.status or "Ativo",
     )
 
-@router.put(
-    "/hoteis/{hotel_id}",
-    response_model=HotelResponseSchema,
-    responses={404: {"description": "Hotel ou cidade não encontrados"}},
 
 @router.put(
     "/hoteis/{hotel_id}",
@@ -324,12 +324,9 @@ async def atualizar_hotel(
     return _resposta_hotel(
         hotel,
         payload.status or "Ativo",
+        media=media_do_hotel(db, hotel.id),
     )
 
-@router.delete(
-    "/hoteis/{hotel_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    responses={404: {"description": "Hotel não encontrado"}},
 
 @router.delete(
     "/hoteis/{hotel_id}",

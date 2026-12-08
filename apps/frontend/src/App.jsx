@@ -9,12 +9,13 @@ import Perfil from './pages/Perfil'
 import ProtectedRoute from './components/ProtectedRoute'
 import Admin from './pages/Admin'
 import Checkout from './pages/Checkout'
-import ReservaStatus from './pages/ReservaStatus'
 import MinhasReservas from './pages/MinhasReservas'
+import ReservaStatus from './pages/ReservaStatus'
 
 export default function App() {
   return (
     <div className="bg-light min-vh-100 pb-5">
+      {/* Navbar de Exemplo */}
       <nav className="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4 sticky-top">
         <div className="container">
           <a className="navbar-brand d-flex align-items-center" href="#">
@@ -38,7 +39,7 @@ export default function App() {
               <li className="nav-item">
                 <Link className="nav-link" to="/checkout">Reservar</Link>
               </li>
-              <li className="nav-item">
+                <li className="nav-item">
                 <Link className="nav-link" to="/minhas-reservas">Minhas reservas</Link>
               </li>
               <li className="nav-item">
@@ -75,15 +76,16 @@ export default function App() {
               <Route path="/cadastro" element={<Cadastro />} />
               <Route path="/perfil" element={<ProtectedRoute><Perfil /></ProtectedRoute>} />
               <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
-              <Route path="/reservas/:id" element={<ProtectedRoute><ReservaStatus /></ProtectedRoute>} />
               <Route path="/minhas-reservas" element={<ProtectedRoute><MinhasReservas /></ProtectedRoute>} />
+              <Route path="/reservas/:id" element={<ProtectedRoute><ReservaStatus /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
             </Routes>
           </div>
         </div>
+      
 
         <footer className="mt-5 py-4 border-top text-center text-muted">
-          <p className="mb-0">&copy; {new Date().getFullYear()} - Sistema de Gestão de Hotelaria. Desenvolvido pela Equipe Bravo.</p>
+          <p className="mb-0">&copy; {new Date().getFullYear()} - Sistema de Gestão de Hotelaria. Desenvolvido pela Equipe Bravo.</p>        
         </footer>
       </div>
     </div>
