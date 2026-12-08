@@ -121,14 +121,9 @@ def buscar_cidade(
     service = CidadeService(db)
 
     with _tratar_erros_dominio():
-        hoteis = service.listar(cidade_id=cidade_id)
+        cidade = service.obter(cidade_id)
 
-    medias = medias_por_hotel(db, [hotel.id for hotel in hoteis])
-
-    return [
-        _resposta_hotel(hotel, media=medias.get(hotel.id, SEM_AVALIACOES))
-        for hotel in hoteis
-    ]
+    return _resposta_cidade(cidade)
 
 @router.post(
     "/cidades/",
@@ -238,8 +233,10 @@ def listar_hoteis(
     with _tratar_erros_dominio():
         hoteis = service.listar(cidade_id=cidade_id)
 
+    medias = medias_por_hotel(db, [hotel.id for hotel in hoteis])
+
     return [
-        _resposta_hotel(hotel)
+        _resposta_hotel(hotel, media=medias.get(hotel.id, SEM_AVALIACOES))
         for hotel in hoteis
     ]
 
@@ -260,8 +257,7 @@ def obter_hotel(
 
     return _resposta_hotel(
         hotel,
-        payload.status or "Ativo",
-        media_do_hotel(db, hotel.id),
+        media=media_do_hotel(db, hotel.id),
     )
 
 @router.post(
@@ -328,6 +324,7 @@ async def atualizar_hotel(
     return _resposta_hotel(
         hotel,
         payload.status or "Ativo",
+        media=media_do_hotel(db, hotel.id),
     )
 
 

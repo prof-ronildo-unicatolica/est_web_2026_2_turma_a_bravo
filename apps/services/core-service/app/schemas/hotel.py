@@ -60,5 +60,5 @@ class HotelResponseSchema(BaseModel):
     cidade: CidadeBaseSchema
     status: str = "Ativo"
     diaria: str = "R$ 0"
-    media_avaliacao: float | None = None
+    media_avaliacoes: float | None = None
     total_avaliacoes: int = 0
