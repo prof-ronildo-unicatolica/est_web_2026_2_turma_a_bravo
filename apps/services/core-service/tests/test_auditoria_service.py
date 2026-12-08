@@ -25,8 +25,10 @@ def test_filtro_combina_operacao_responsavel_e_periodo():
     )
 
     assert filtro == {
-        "evento": "disciplina.criada",
-        "responsavel": "admin@hotel.com",
+        "$and": [
+            {"$or": [{"evento": "disciplina.criada"}, {"tipo_evento": "disciplina.criada"}]},
+            {"$or": [{"responsavel": "admin@hotel.com"}, {"cliente_email": "admin@hotel.com"}]},
+        ],
         "timestamp": {
             "$gte": "2026-12-01",
             "$lte": "2026-12-07T23:59:59.999999",
@@ -80,3 +82,45 @@ def test_consulta_calcula_ordem_e_paginacao(ordem, direcao):
     )
     assert resultado["total"] == 45
     assert resultado["total_paginas"] == 3
+
+
+def test_registro_de_cancelamento_reconhece_campos_alternativos():
+    registro = formatar_registro(
+        {
+            "_id": "123",
+            "tipo_evento": "reserva_cancelada_pelo_cliente",
+            "cliente_email": "cliente@hotel.com",
+            "timestamp": "2026-12-07T10:30:00",
+        }
+    )
+
+    assert registro["operacao"] == "reserva_cancelada_pelo_cliente"
+    assert registro["responsavel"] == "cliente@hotel.com"
+    assert registro["data_hora"].tzinfo == timezone.utc
+    assert registro["dados"] == {}
+
+
+def test_filtro_reconhece_operacao_alternativa():
+    assert montar_filtro(operacao="reserva_cancelada_pelo_cliente") == {
+        "$and": [
+            {
+                "$or": [
+                    {"evento": "reserva_cancelada_pelo_cliente"},
+                    {"tipo_evento": "reserva_cancelada_pelo_cliente"},
+                ]
+            }
+        ]
+    }
+
+
+def test_filtro_reconhece_responsavel_alternativo():
+    assert montar_filtro(responsavel="cliente@hotel.com") == {
+        "$and": [
+            {
+                "$or": [
+                    {"responsavel": "cliente@hotel.com"},
+                    {"cliente_email": "cliente@hotel.com"},
+                ]
+            }
+        ]
+    }

@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 from app.core.exceptions import RegraDeNegocioError
 from app.repositories.auditoria_repository import AuditoriaRepository
 
-CAMPOS_PRINCIPAIS = {"_id", "evento", "responsavel", "timestamp"}
+CAMPOS_PRINCIPAIS = {"_id", "evento", "tipo_evento", "responsavel", "cliente_email", "timestamp"}
 
 
 def montar_filtro(
@@ -20,9 +20,9 @@ def montar_filtro(
 
     filtro: dict = {}
     if operacao:
-        filtro["evento"] = operacao
+        filtro.setdefault("$and", []).append({"$or": [{"evento": operacao}, {"tipo_evento": operacao}]})
     if responsavel:
-        filtro["responsavel"] = responsavel
+        filtro.setdefault("$and", []).append({"$or": [{"responsavel": responsavel}, {"cliente_email": responsavel}]})
 
     periodo = {}
     if data_inicio:
@@ -51,8 +51,8 @@ def converter_data(valor: object) -> datetime | None:
 def formatar_registro(documento: dict) -> dict:
     return {
         "id": str(documento["_id"]),
-        "operacao": documento.get("evento"),
-        "responsavel": documento.get("responsavel"),
+        "operacao": documento.get("evento") or documento.get("tipo_evento"),
+        "responsavel": documento.get("responsavel") or documento.get("cliente_email"),
         "data_hora": converter_data(documento.get("timestamp")),
         "dados": {
             chave: valor
