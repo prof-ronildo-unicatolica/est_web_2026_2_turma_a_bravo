@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.auditoria import router as auditoria_router
 from app.api.v1.comodidades import hotel_comodidades_router
 from app.api.v1.comodidades import router as comodidades_router
 from app.api.v1.avaliacoes import router as avaliacoes_router
@@ -58,6 +59,7 @@ app.add_middleware(
 app.include_router(health_router, prefix=settings.API_V1_STR)
 app.include_router(sobre_router, prefix=settings.API_V1_STR)
 app.include_router(auth_router, prefix=settings.API_V1_STR)
+app.include_router(auditoria_router, prefix=settings.API_V1_STR)
 
 # Rotas centralizadas de cidades e hoteis.
 app.include_router(gestao_router, prefix=settings.API_V1_STR)
