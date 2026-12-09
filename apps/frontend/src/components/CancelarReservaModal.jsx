@@ -34,7 +34,7 @@ export default function CancelarReservaModal({
         aria-modal="true"
         aria-labelledby="titulo-cancelar-reserva"
       >
-        <div className="modal-dialog modal-dialog-centered">
+        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
           <div className="modal-content">
             <div className="modal-header">
               <h5 className="modal-title" id="titulo-cancelar-reserva">
@@ -91,7 +91,7 @@ export default function CancelarReservaModal({
               )}
             </div>
 
-            <div className="modal-footer">
+            <div className="modal-footer flex-column-reverse flex-sm-row">
               <button type="button" className="btn btn-outline-secondary" onClick={onFechar} disabled={ocupado}>
                 Manter reserva
               </button>

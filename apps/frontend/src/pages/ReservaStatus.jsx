@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { apiFetch } from '../services/api'
 import { formatarMoeda, paraCentavos } from '../utils/precificacao'
+import { CarregandoSkeleton, SkeletonCartao } from '../components/Skeleton'
 
 const INTERVALO_MS = 3000
 const STATUS_EM_ANDAMENTO = ['Pendente', 'Processando']
@@ -167,7 +168,7 @@ function Voucher({ reserva, codigo, detalhes }) {
           </dd>
         </dl>
       </div>
-      <div className="card-footer d-flex gap-2">
+      <div className="card-footer d-grid d-sm-flex gap-2">
         <button type="button" className="btn btn-outline-secondary" onClick={() => window.print()}>
           Imprimir voucher
         </button>
@@ -210,7 +211,11 @@ export default function ReservaStatus() {
 
   if (!reserva) {
     if (erro) return <ErroConsulta mensagem={erro} />
-    return <div className="alert alert-info">Carregando reserva...</div>
+    return (
+      <CarregandoSkeleton rotulo="Carregando reserva...">
+        <SkeletonCartao linhas={5} />
+      </CarregandoSkeleton>
+    )
   }
 
   const codigo = reserva.id.slice(0, 8).toUpperCase()

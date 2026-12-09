@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../services/api'
 import StatusBadge from '../components/StatusBadge'
+import { CarregandoSkeleton, SkeletonLista } from '../components/Skeleton'
 import CancelarReservaModal from '../components/CancelarReservaModal'
 import { cancelarReserva, consultarMulta } from '../services/cancelamento'
 import {
@@ -194,7 +195,7 @@ export default function MinhasReservas() {
         )}
 
         {carregando && reservas.length === 0 && !erro && (
-          <div className="alert alert-info mb-0">Carregando reservas...</div>
+          <CarregandoSkeleton rotulo="Carregando reservas..."><SkeletonLista linhas={3} /></CarregandoSkeleton>
         )}
 
         {!carregando && !erro && reservas.length === 0 && (
@@ -236,7 +237,7 @@ export default function MinhasReservas() {
               </div>
             ) : (
               <div className="table-responsive">
-                <table className="table table-hover align-middle mb-0">
+                <table className="table table-hover align-middle mb-0 tabela-cartoes">
                   <thead className="table-light">
                     <tr>
                       <th>Reserva</th>
@@ -256,25 +257,25 @@ export default function MinhasReservas() {
 
                       return (
                         <tr key={reserva.id}>
-                          <td>
+                          <td data-label="Reserva"><div className="celula-cartao">
                             <div className="fw-semibold">#{codigoCurto(reserva.id)}</div>
                             <small className="text-muted">{formatarDataHora(reserva.criado_em)}</small>
-                          </td>
-                          <td>
+                          </div></td>
+                          <td data-label="Hotel / Quarto"><div className="celula-cartao">
                             <div>{hotel}</div>
                             <small className="text-muted">{tipo}</small>
-                          </td>
-                          <td>
+                          </div></td>
+                          <td data-label="Período"><div className="celula-cartao">
                             <div>
                               {formatarDataIso(reserva.data_entrada)} a {formatarDataIso(reserva.data_saida)}
                             </div>
                             <small className="text-muted">
                               {noites} {noites === 1 ? 'noite' : 'noites'}
                             </small>
-                          </td>
-                          <td>{descreverHospedes(reserva.quantidade_adultos, reserva.quantidade_criancas)}</td>
-                          <td className="text-end fw-semibold">{formatarValor(reserva.valor_total)}</td>
-                          <td>
+                          </div></td>
+                          <td data-label="Hóspedes">{descreverHospedes(reserva.quantidade_adultos, reserva.quantidade_criancas)}</td>
+                          <td className="text-end fw-semibold" data-label="Valor">{formatarValor(reserva.valor_total)}</td>
+                          <td data-label="Status"><div className="celula-cartao">
                             <StatusBadge status={reserva.status} />
                             {reserva.status === 'Cancelada' && Number(reserva.valor_multa) > 0 && (
                               <div>
@@ -283,8 +284,8 @@ export default function MinhasReservas() {
                                 </small>
                               </div>
                             )}
-                          </td>
-                          <td className="text-end">
+                          </div></td>
+                          <td className="text-end" data-label="Ações"><div className="celula-cartao">
                             {podeCancelar(reserva) ? (
                               <>
                                 <button
@@ -305,7 +306,7 @@ export default function MinhasReservas() {
                             ) : (
                               <span className="text-muted">-</span>
                             )}
-                          </td>
+                          </div></td>
                         </tr>
                       )
                     })}
