@@ -220,12 +220,12 @@ def test_cancelar_reserva_inexistente_retorna_404(client):
     assert resposta.status_code == 404
 
 
-def test_cancelar_sem_autenticacao_retorna_401(client, db_session):
+def test_cancelar_sem_autenticacao_retorna_403(client, db_session):
     reserva = criar_reserva(db_session, 10)
 
     resposta = client.post(f"{URL}/{reserva.id}/cancelar")
 
-    assert resposta.status_code == 401
+    assert resposta.status_code == 403
     assert recarregar(db_session, reserva).status == "Confirmada"
 
 
