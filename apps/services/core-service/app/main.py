@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.auth import router as auth_router
 from app.api.v1.comodidades import hotel_comodidades_router
 from app.api.v1.comodidades import router as comodidades_router
+from app.api.v1.avaliacoes import router as avaliacoes_router
 from app.api.v1.gestao import router as gestao_router
 from app.api.v1.health import router as health_router
 from app.api.v1.quartos import router as quartos_router
@@ -71,6 +72,9 @@ app.include_router(reservas_router, prefix=settings.API_V1_STR)
 
 app.include_router(tarifas_temporada_router, prefix=settings.API_V1_STR)
 app.include_router(servicos_adicionais_router, prefix=settings.API_V1_STR)
+
+
+app.include_router(avaliacoes_router, prefix=settings.API_V1_STR)
 
 
 @app.get("/")
