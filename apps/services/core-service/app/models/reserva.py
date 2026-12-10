@@ -24,7 +24,6 @@ class Reserva(Base):
     cliente_email: Mapped[str] = mapped_column(
         String(255),
         nullable=False,
-        index=True,
     )
 
     quarto_id: Mapped[uuid.UUID] = mapped_column(
