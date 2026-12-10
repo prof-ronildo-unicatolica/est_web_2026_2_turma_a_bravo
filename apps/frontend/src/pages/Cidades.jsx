@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../services/api'
+import { mensagemDeErro } from '../utils/mensagens'
 
 const estadoInicial = {
   nome: '',
@@ -13,6 +14,8 @@ export default function Cidades() {
   const [editandoId, setEditandoId] = useState(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
+  // Resultado da ultima acao do usuario: { tipo: 'success' | 'danger', texto }
+  const [aviso, setAviso] = useState(null)
 
   async function carregarCidades() {
     try {
@@ -39,9 +42,11 @@ export default function Cidades() {
     event.preventDefault()
 
     if (!form.nome.trim() || !form.uf.trim()) {
-      alert('Informe o nome e a UF da cidade.')
+      setAviso({ tipo: 'danger', texto: 'Informe o nome e a UF da cidade.' })
       return
     }
+
+    setAviso(null)
 
     try {
       const payload = {
@@ -63,10 +68,14 @@ export default function Cidades() {
       }
 
       await carregarCidades()
+      setAviso({
+        tipo: 'success',
+        texto: editandoId !== null ? 'Cidade atualizada com sucesso.' : 'Cidade cadastrada com sucesso.',
+      })
       setEditandoId(null)
       setForm(estadoInicial)
-    } catch {
-      alert('Não foi possível salvar a cidade.')
+    } catch (e) {
+      setAviso({ tipo: 'danger', texto: mensagemDeErro(e, 'Não foi possível salvar a cidade.') })
     }
   }
 
@@ -79,17 +88,22 @@ export default function Cidades() {
     })
   }
 
-  async function handleExcluir(id) {
-    try {
-      await apiFetch(`/cidades/${id}`, { method: 'DELETE' })
-      await carregarCidades()
+  async function handleExcluir(cidade) {
+    if (!window.confirm(`Excluir a cidade ${cidade.nome}? Esta ação não pode ser desfeita.`)) return
 
-      if (editandoId === id) {
+    setAviso(null)
+
+    try {
+      await apiFetch(`/cidades/${cidade.id}`, { method: 'DELETE' })
+      await carregarCidades()
+      setAviso({ tipo: 'success', texto: `Cidade ${cidade.nome} excluída.` })
+
+      if (editandoId === cidade.id) {
         setEditandoId(null)
         setForm(estadoInicial)
       }
-    } catch {
-      alert('Não foi possível excluir a cidade.')
+    } catch (e) {
+      setAviso({ tipo: 'danger', texto: mensagemDeErro(e, 'Não foi possível excluir a cidade.') })
     }
   }
 
@@ -111,7 +125,14 @@ export default function Cidades() {
       </div>
 
       {erro && (
-        <div className="alert alert-warning">{erro}</div>
+        <div className="alert alert-warning" role="alert">{erro}</div>
+      )}
+
+      {aviso && (
+        <div className={`alert alert-${aviso.tipo} alert-dismissible`} role={aviso.tipo === 'danger' ? 'alert' : 'status'}>
+          {aviso.texto}
+          <button type="button" className="btn-close" aria-label="Fechar aviso" onClick={() => setAviso(null)} />
+        </div>
       )}
 
       <div className="row g-4 align-items-start">
@@ -219,7 +240,7 @@ export default function Cidades() {
                               <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => handleEditar(cidade)}>
                                 Editar
                               </button>
-                              <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleExcluir(cidade.id)}>
+                              <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleExcluir(cidade)}>
                                 Excluir
                               </button>
                             </div>

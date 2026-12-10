@@ -34,7 +34,7 @@ export default function Perfil() {
 
   if (erro) {
     return (
-      <div className="alert alert-danger">
+      <div className="alert alert-danger" role="alert">
         {erro}
       </div>
     )

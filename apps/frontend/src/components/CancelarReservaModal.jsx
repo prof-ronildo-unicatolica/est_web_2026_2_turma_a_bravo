@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { formatarDataHora, formatarDataIso, formatarValor } from '../utils/reservas'
 import { montarAviso } from '../utils/cancelamento'
 
@@ -14,6 +14,14 @@ export default function CancelarReservaModal({
   onFechar,
 }) {
   const ocupado = estado === 'carregando' || estado === 'cancelando'
+  const dialogo = useRef(null)
+
+  // Leva o foco para o modal ao abrir e devolve ao botao de origem ao fechar.
+  useEffect(() => {
+    const anterior = document.activeElement
+    dialogo.current?.focus()
+    return () => anterior?.focus?.()
+  }, [])
 
   useEffect(() => {
     function aoTeclar(evento) {
@@ -28,6 +36,7 @@ export default function CancelarReservaModal({
   return (
     <>
       <div
+        ref={dialogo}
         className="modal fade show d-block"
         tabIndex="-1"
         role="dialog"
@@ -59,7 +68,7 @@ export default function CancelarReservaModal({
               </p>
 
               {estado === 'carregando' && (
-                <div className="alert alert-info mb-0">Calculando a multa aplicável...</div>
+                <div className="alert alert-info mb-0" role="status">Calculando a multa aplicável...</div>
               )}
 
               {aviso && (
