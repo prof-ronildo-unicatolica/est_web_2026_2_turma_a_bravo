@@ -1,57 +1,114 @@
+"""Worker de processamento de eventos de auditoria."""
+
 import asyncio
 import json
-from datetime import datetime
+import logging
+from datetime import datetime, timezone
 
 import aio_pika
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import ConnectionFailure, OperationFailure
 
 from app.core.config import settings
+from app.core.rabbitmq import conectar_rabbitmq
+
+FILA_AUDITORIA = "audit.logs"
+INTERVALO_REPROCESSAMENTO = 5
+TIMEOUT_MONGODB_MS = 5000
+
+logger = logging.getLogger("audit-worker")
 
 
-async def process_message(message: aio_pika.IncomingMessage):
-    async with message.process():
+async def process_message(
+    message: aio_pika.IncomingMessage,
+) -> None:
+    """Processa eventos de auditoria com recuperacao de falhas."""
+
+    try:
+        data = json.loads(message.body.decode("utf-8"))
+
+        if not isinstance(data, dict):
+            raise ValueError("Evento de auditoria invalido")
+
+    except (UnicodeDecodeError, ValueError, TypeError):
+        logger.warning("Mensagem de auditoria invalida.")
+        await message.reject(requeue=False)
+        return
+
+    async with message.process(requeue=True):
+        mongo_client = None
+
         try:
-            # Carrega os dados da mensagem
-            data = json.loads(message.body.decode("utf-8"))
-            print(f"[Worker] Mensagem recebida: {data}")
+            mongo_client = AsyncIOMotorClient(
+                settings.MONGODB_URL,
+                serverSelectionTimeoutMS=TIMEOUT_MONGODB_MS,
+                connectTimeoutMS=TIMEOUT_MONGODB_MS,
+                socketTimeoutMS=TIMEOUT_MONGODB_MS,
+            )
 
-            # Conecta ao MongoDB
-            mongo_client = AsyncIOMotorClient(settings.MONGODB_URL)
             db = mongo_client[settings.MONGODB_DB]
             collection = db["logs_auditoria"]
 
-            # Adiciona timestamp e salva no MongoDB
             log_document = {
                 **data,
-                "timestamp": datetime.utcnow().isoformat()
+                "timestamp": datetime.now(timezone.utc).isoformat(),
             }
+
             await collection.insert_one(log_document)
-            print("[Worker] Log registrado com sucesso no MongoDB!")
 
-        except Exception as e:
-            print(f"[Worker] Erro ao processar mensagem: {str(e)}")
+            logger.info(
+                "Log registrado com sucesso no MongoDB."
+            )
 
-async def main():
-    print(f"[Worker] Conectando ao RabbitMQ: {settings.RABBITMQ_URL}")
-    connection = await aio_pika.connect_robust(settings.RABBITMQ_URL)
-    
+        except (ConnectionFailure, OperationFailure) as erro:
+            logger.warning(
+                "Falha no MongoDB: %s. Evento sera reprocessado.",
+                type(erro).__name__,
+            )
+
+            await asyncio.sleep(INTERVALO_REPROCESSAMENTO)
+            raise
+
+        finally:
+            if mongo_client is not None:
+                mongo_client.close()
+
+
+async def main() -> None:
+    """Mantem o consumidor de auditoria conectado ao RabbitMQ."""
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+    )
+
+    logger.info("Conectando ao RabbitMQ.")
+
+    connection = await conectar_rabbitmq()
+
     async with connection:
         channel = await connection.channel()
-        
-        # Define prefetch count para balancear carga
+
         await channel.set_qos(prefetch_count=10)
-        
-        # Declara a fila de auditoria
-        queue = await channel.declare_queue("audit.logs", durable=True)
-        
-        print("[Worker] Aguardando mensagens na fila 'audit.logs'...")
+
+        queue = await channel.declare_queue(
+            FILA_AUDITORIA,
+            durable=True,
+        )
+
         await queue.consume(process_message)
-        
-        # Mantem o loop rodando indefinitivamente
+
+        logger.info(
+            "Aguardando mensagens na fila %s.",
+            FILA_AUDITORIA,
+        )
+
         await asyncio.Future()
+
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
+
     except KeyboardInterrupt:
-        print("[Worker] Parado pelo usuario.")
+        logger.info("Worker encerrado pelo usuario.")
