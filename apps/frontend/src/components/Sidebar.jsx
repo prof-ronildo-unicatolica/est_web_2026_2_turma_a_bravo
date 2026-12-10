@@ -26,6 +26,11 @@ export default function Sidebar() {
           </Link>
         </li>
         <li className="nav-item mb-2">
+          <Link to="/minhas-reservas" className="nav-link text-white">
+            Minhas reservas
+          </Link>
+        </li>
+        <li className="nav-item mb-2">
           <Link to="/perfil" className="nav-link text-white">
             Perfil
           </Link>

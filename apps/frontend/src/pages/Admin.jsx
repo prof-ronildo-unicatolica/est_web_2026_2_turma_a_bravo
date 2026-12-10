@@ -50,7 +50,7 @@ export default function Admin() {
           </p>
         </div>
 
-        <Link to="/perfil" className="btn btn-primary btn-lg px-4">
+        <Link to="/perfil" className="btn btn-primary btn-lg px-4 w-100 w-md-auto">
           Ver perfil
         </Link>
       </div>

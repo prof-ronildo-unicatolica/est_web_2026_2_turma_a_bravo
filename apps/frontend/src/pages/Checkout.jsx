@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../services/api'
 import NotaMedia from '../components/NotaMedia'
+import { CarregandoSkeleton, SkeletonPagina } from '../components/Skeleton'
 import {
   calcularCotacao,
   calcularServico,
@@ -200,7 +201,11 @@ export default function Checkout() {
   }
 
   if (carregando) {
-    return <div className="alert alert-info">Carregando checkout...</div>
+    return (
+      <CarregandoSkeleton rotulo="Carregando checkout...">
+        <SkeletonPagina />
+      </CarregandoSkeleton>
+    )
   }
 
   return (
@@ -501,7 +506,7 @@ export default function Checkout() {
         </div>
 
         <div className="col-lg-5">
-          <div className="card shadow-sm admin-card position-sticky" style={{ top: '80px' }}>
+          <div className="card shadow-sm admin-card resumo-fixo">
             <div className="card-body p-4">
               <h4 className="mb-3">Resumo e total</h4>
 
