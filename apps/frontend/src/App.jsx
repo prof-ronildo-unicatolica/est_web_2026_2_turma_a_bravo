@@ -1,4 +1,5 @@
-import { Routes, Route, Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Routes, Route, Link, useLocation } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import Home from './pages/Home'
 import Hoteis from './pages/Hoteis'
@@ -8,24 +9,40 @@ import Cadastro from './pages/Cadastro'
 import Perfil from './pages/Perfil'
 import ProtectedRoute from './components/ProtectedRoute'
 import Admin from './pages/Admin'
+import AuditoriaAdmin from './pages/AuditoriaAdmin'
 import Checkout from './pages/Checkout'
 import MinhasReservas from './pages/MinhasReservas'
 import ReservaStatus from './pages/ReservaStatus'
 
 export default function App() {
+  const [menuAberto, setMenuAberto] = useState(false)
+  const { pathname } = useLocation()
+
+  // Fecha o menu no celular ao navegar para outra tela.
+  useEffect(() => {
+    setMenuAberto(false)
+  }, [pathname])
+
   return (
     <div className="bg-light min-vh-100 pb-5">
       {/* Navbar de Exemplo */}
       <nav className="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4 sticky-top">
         <div className="container">
-          <a className="navbar-brand d-flex align-items-center" href="#">
+          <Link className="navbar-brand d-flex align-items-center" to="/">
             <span className="fs-4 fw-bold text-primary">Rede Hoteleira</span>
-            <span className="ms-2 badge bg-secondary text-wrap small">Estágio II</span>
-          </a>
-          <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span className="ms-2 badge bg-secondary text-wrap small d-none d-sm-inline">Estágio II</span>
+          </Link>
+          <button
+            className="navbar-toggler"
+            type="button"
+            aria-controls="navbarNav"
+            aria-expanded={menuAberto}
+            aria-label="Alternar menu de navegação"
+            onClick={() => setMenuAberto((aberto) => !aberto)}
+          >
             <span className="navbar-toggler-icon"></span>
           </button>
-          <div className="collapse navbar-collapse" id="navbarNav">
+          <div className={`collapse navbar-collapse ${menuAberto ? 'show' : ''}`} id="navbarNav">
             <ul className="navbar-nav me-auto">
               <li className="nav-item">
                 <Link className="nav-link" to="/">Início</Link>
@@ -46,12 +63,9 @@ export default function App() {
                 <Link className="nav-link" to="/admin">Admin</Link>
               </li>
             </ul>
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-grid d-lg-flex align-items-center gap-2 mt-2 mt-lg-0 pb-2 pb-lg-0">
               <Link className="btn btn-outline-primary btn-sm px-3" to="/login">
                 Login
-              </Link>
-              <Link className="btn btn-outline-warning btn-sm px-3" to="/admin">
-                Painel Admin
               </Link>
               <Link className="btn btn-primary btn-sm px-3" to="/perfil">
                 Perfil
@@ -63,11 +77,11 @@ export default function App() {
 
       <div className="container">
         <div className="row g-4">
-          <div className="col-md-3">
+          <div className="col-lg-3 d-none d-lg-block">
             <Sidebar />
           </div>
 
-          <div className="col-md-9">
+          <div className="col-12 col-lg-9">
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/hoteis" element={<Hoteis />} />
@@ -79,6 +93,7 @@ export default function App() {
               <Route path="/minhas-reservas" element={<ProtectedRoute><MinhasReservas /></ProtectedRoute>} />
               <Route path="/reservas/:id" element={<ProtectedRoute><ReservaStatus /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
+              <Route path="/admin/auditoria" element={<ProtectedRoute adminOnly><AuditoriaAdmin /></ProtectedRoute>} />
             </Routes>
           </div>
         </div>

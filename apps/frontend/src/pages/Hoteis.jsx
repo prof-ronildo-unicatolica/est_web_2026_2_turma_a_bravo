@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../services/api'
+import NotaMedia from '../components/NotaMedia'
+import { CarregandoSkeleton, SkeletonLista } from '../components/Skeleton'
 
 const estadoInicial = {
   nome: '',
@@ -249,15 +251,16 @@ export default function Hoteis() {
               </div>
 
               {carregando ? (
-                <div className="alert alert-info mb-0">Carregando hotéis...</div>
+                <CarregandoSkeleton rotulo="Carregando hotéis..."><SkeletonLista linhas={4} /></CarregandoSkeleton>
               ) : (
                 <div className="table-responsive">
-                  <table className="table align-middle table-hover mb-0 city-table">
+                  <table className="table align-middle table-hover mb-0 city-table tabela-cartoes">
                     <thead>
                       <tr>
                         <th>Hotel</th>
                         <th>Cidade</th>
                         <th>Estrelas</th>
+                        <th>Avaliação</th>
                         <th>Diária</th>
                         <th>Status</th>
                         <th className="text-end">Ações</th>
@@ -266,16 +269,22 @@ export default function Hoteis() {
                     <tbody>
                       {hoteis.map((hotel) => (
                         <tr key={hotel.id}>
-                          <td>
+                          <td data-label="Hotel">
                             <div className="fw-semibold">{hotel.nome}</div>
                           </td>
-                          <td>{hotel.cidade_nome || hotel.cidade || '—'}</td>
-                          <td>{'⭐'.repeat(hotel.estrelas)}</td>
-                          <td>{hotel.diaria}</td>
-                          <td>
+                          <td data-label="Cidade">{hotel.cidade_nome || hotel.cidade || '—'}</td>
+                          <td data-label="Estrelas">{'⭐'.repeat(hotel.estrelas)}</td>
+                          <td data-label="Avaliação">
+                            <NotaMedia
+                              media={hotel.media_avaliacoes}
+                              total={hotel.total_avaliacoes}
+                            />
+                          </td>
+                          <td data-label="Diária">{hotel.diaria}</td>
+                          <td data-label="Status">
                             <span className="city-status">{hotel.status}</span>
                           </td>
-                          <td className="text-end">
+                          <td className="text-end" data-label="Ações">
                             <div className="city-actions justify-content-end">
                               <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => handleEditar(hotel)}>
                                 Editar
