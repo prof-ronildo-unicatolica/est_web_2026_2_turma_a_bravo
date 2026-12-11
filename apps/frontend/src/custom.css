@@ -197,3 +197,141 @@
   }
 }
 
+
+/* ---------- Skeletons (carregamento) ---------- */
+.skeleton {
+  display: block;
+  background: linear-gradient(90deg, #e9ecef 25%, #f8f9fa 37%, #e9ecef 63%);
+  background-size: 400% 100%;
+  animation: skeleton-brilho 1.4s ease infinite;
+  border-radius: 0.4rem;
+}
+
+.skeleton-linha {
+  height: 1rem;
+  margin-bottom: 0.7rem;
+}
+
+.skeleton-titulo {
+  height: 1.5rem;
+  margin-bottom: 1.1rem;
+}
+
+.skeleton-item {
+  padding: 1rem 1.1rem;
+  border: 1px solid #e9ecef;
+  border-radius: 0.9rem;
+  background: #f8f9fa;
+}
+
+@keyframes skeleton-brilho {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* ---------- Mobile-first ---------- */
+html,
+body {
+  overflow-x: hidden;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+/* Telas pequenas: alvos de toque maiores, campos sem zoom no iOS e
+   tabelas que viram cartoes (use data-label nas celulas). */
+@media (max-width: 575.98px) {
+  .btn {
+    min-height: 44px;
+  }
+
+  .btn-sm {
+    min-height: 38px;
+  }
+
+  .form-control,
+  .form-select {
+    font-size: 1rem;
+    min-height: 44px;
+  }
+
+  .tabela-cartoes thead {
+    display: none;
+  }
+
+  .tabela-cartoes,
+  .tabela-cartoes tbody {
+    display: block;
+  }
+
+  .tabela-cartoes tr {
+    display: block;
+    margin: 0.75rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid #dee2e6;
+    border-radius: 0.75rem;
+    background: #fff;
+  }
+
+  .tabela-cartoes td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border: 0;
+    text-align: right;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .tabela-cartoes td + td {
+    border-top: 1px solid #f1f3f5;
+  }
+
+  .tabela-cartoes td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-weight: 600;
+    color: #6c757d;
+    text-align: left;
+  }
+
+  .tabela-cartoes .city-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* Resumo do checkout so gruda no topo em telas largas. */
+@media (min-width: 992px) {
+  .resumo-fixo {
+    position: sticky;
+    top: 80px;
+  }
+}
+
+@media (min-width: 768px) {
+  .w-md-auto {
+    width: auto !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .tabela-cartoes .celula-cartao {
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}

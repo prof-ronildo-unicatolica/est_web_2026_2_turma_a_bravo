@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiFetch } from '../services/api'
+import { CarregandoSkeleton, SkeletonCartao } from '../components/Skeleton'
 
 export default function Perfil() {
   const [usuario, setUsuario] = useState(null)
@@ -42,9 +43,9 @@ export default function Perfil() {
 
   if (!usuario) {
     return (
-      <div className="alert alert-info">
-        Carregando perfil...
-      </div>
+      <CarregandoSkeleton rotulo="Carregando perfil...">
+        <SkeletonCartao linhas={3} />
+      </CarregandoSkeleton>
     )
   }
 

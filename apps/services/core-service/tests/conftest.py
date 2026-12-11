@@ -98,6 +98,22 @@ def admin_headers(client):
 
 
 @pytest.fixture
+def cliente_headers(client):
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "cliente@hotel.com",
+            "senha": "cliente123",
+        },
+    )
+
+    assert response.status_code == 200, response.text
+
+    token = response.json()["access_token"]
+
+    return {"Authorization": f"Bearer {token}"}
+
+@pytest.fixture
 def admin_client(client, admin_headers):
     client.headers.update(admin_headers)
     return client

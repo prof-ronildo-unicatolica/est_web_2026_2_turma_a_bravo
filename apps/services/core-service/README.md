@@ -94,7 +94,7 @@ Após iniciar o servidor, acesse a documentação interativa oficial do Swagger 
 * **`GET /`**: Rota raiz de boas-vindas.
 * **`GET /api/v1/health`**: Verifica a saúde do sistema e testa ativamente a conexão com o Postgres e MongoDB.
 * **`GET /api/v1/sobre`**: Retorna dados de equipes e relacionamentos complexos do banco (Professor, Disciplina, Stacks, Tecnologias e Linguagens).
-
+* **`GET /api/v1/auditoria`**: Consulta a trilha de auditoria (somente administradores). Formato em [`docs/auditoria-api.md`](docs/auditoria-api.md).
 ---
 
 ## Estrutura de Diretórios Interna
