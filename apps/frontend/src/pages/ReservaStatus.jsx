@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import AvaliacaoForm from '../components/AvaliacaoForm'
 import { apiFetch } from '../services/api'
+import { listarMinhasAvaliacoes } from '../services/avaliacoes'
+import { deveMostrarAvaliacao, idsReservasAvaliadas } from '../utils/avaliacao'
 import { formatarMoeda, paraCentavos } from '../utils/precificacao'
 import { CarregandoSkeleton, SkeletonCartao } from '../components/Skeleton'
 
@@ -95,6 +98,30 @@ function useDetalhesDoQuarto(reserva) {
   }, [confirmada, quartoId])
 
   return detalhes
+}
+
+// Para reservas confirmadas, consulta se o usuario ja avaliou (GET /avaliacoes/minhas).
+// Se a consulta falhar, o formulario nao e exibido (nao da para saber se ja avaliou).
+function useReservasAvaliadas(reserva) {
+  const [avaliadas, setAvaliadas] = useState(null)
+  const confirmada = reserva?.status === 'Confirmada'
+
+  useEffect(() => {
+    if (!confirmada) return undefined
+    let ativo = true
+
+    listarMinhasAvaliacoes()
+      .then((lista) => {
+        if (ativo) setAvaliadas(idsReservasAvaliadas(lista))
+      })
+      .catch(() => {})
+
+    return () => {
+      ativo = false
+    }
+  }, [confirmada])
+
+  return [avaliadas, setAvaliadas]
 }
 
 function ErroConsulta({ mensagem }) {
@@ -204,8 +231,10 @@ function Cancelada({ codigo }) {
 
 export default function ReservaStatus() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { reserva, erro } = useReserva(id)
   const detalhes = useDetalhesDoQuarto(reserva)
+  const [avaliadas, setAvaliadas] = useReservasAvaliadas(reserva)
 
   if (erro === '401') return <Navigate to="/login" replace />
 
@@ -222,7 +251,23 @@ export default function ReservaStatus() {
 
   if (emAndamento(reserva)) return <Processando codigo={codigo} erro={erro} />
   if (reserva.status === 'Confirmada') {
-    return <Voucher reserva={reserva} codigo={codigo} detalhes={detalhes} />
+    const mostrarForm = avaliadas && deveMostrarAvaliacao(reserva, avaliadas)
+    const acabouDeAvaliar = avaliadas?.has(reserva.id) && !mostrarForm
+    return (
+      <>
+        <Voucher reserva={reserva} codigo={codigo} detalhes={detalhes} />
+        {mostrarForm && (
+          <AvaliacaoForm
+            reservaId={reserva.id}
+            onAvaliada={() => setAvaliadas(new Set([...avaliadas, reserva.id]))}
+            onSessaoExpirada={() => navigate('/login', { replace: true })}
+          />
+        )}
+        {acabouDeAvaliar && (
+          <div className="alert alert-success mt-4">Obrigado! Sua avaliação foi registrada.</div>
+        )}
+      </>
+    )
   }
   return <Cancelada codigo={codigo} />
 }
