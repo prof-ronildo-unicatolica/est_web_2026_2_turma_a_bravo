@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --test tests/precificacao.test.mjs tests/reservas.test.mjs tests/cancelamento.test.mjs tests/mensagens.test.mjs && vitest run",
+    "test": "node --test tests/precificacao.test.mjs tests/reservas.test.mjs tests/cancelamento.test.mjs tests/admin.test.mjs tests/avaliacao.test.mjs tests/auditoria.test.mjs tests/mensagens.test.mjs && vitest run",
     "test:componentes": "vitest run",
     "build": "vite build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
