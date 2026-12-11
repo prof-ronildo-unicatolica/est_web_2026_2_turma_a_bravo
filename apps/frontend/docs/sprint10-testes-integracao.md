@@ -5,31 +5,30 @@
 - Rota: `/admin/auditoria` (dentro de `ProtectedRoute adminOnly`), com atalho "Auditoria" no painel `/admin`.
 - Chamada: `GET /api/v1/auditoria?operacao=&responsavel=&data_inicio=&data_fim=&pagina=&por_pagina=`.
   Filtros vazios não são enviados. `data_inicio` e `data_fim` vão como `AAAA-MM-DD`.
-- Resposta aceita:
-  - paginada: `{ "itens": [...], "total": 45, "pagina": 1, "por_pagina": 20 }`
-    (também lê `items`, `logs` ou `dados` no lugar de `itens`);
-  - ou uma lista simples `[...]` (uma única página).
-- Cada registro do MongoDB (`logs_auditoria`) é normalizado para as colunas da tabela:
+- Contrato real (backend, `docs/auditoria-api.md`): a resposta é
+  `{ "itens": [...], "total": 45, "pagina": 1, "tamanho": 20, "total_paginas": 3 }` e cada item é
+  `{ "id", "operacao", "responsavel", "data_hora", "dados" }`. A tela também aceita uma lista simples.
+- Cada registro é normalizado para as colunas da tabela:
 
-| Coluna | Campos lidos (primeiro que existir) |
+| Coluna | Origem |
 |---|---|
-| Data e hora | `timestamp`, `data_hora`, `criado_em`, `data` (sem fuso é tratado como UTC) |
-| Operação | `operacao`, `tipo_evento`, `evento`, `acao` |
-| Responsável | `responsavel`, `usuario_email`, `usuario`, `cliente_email`, `email` |
-| Detalhes | todos os demais campos, em um bloco expansível |
+| Data e hora | `data_hora` (UTC, ISO 8601), exibida no horário local |
+| Operação | `operacao` |
+| Responsável | `responsavel` (e-mail; `null` aparece como "-") |
+| Detalhes | campos de `dados`, em um bloco expansível (variam conforme a operação) |
 
+- Filtros: `operacao` e `responsavel` são correspondência exata (o campo de operação sugere as operações conhecidas).
+  O período recusa início posterior ao fim antes de chamar a API (o backend também devolve 422 `periodo_invalido`).
 - Estados: carregando, sem registros (com e sem filtro), erro com "Tentar novamente"
   (403 mostra "somente administradores"; 401 volta para o login).
-- Pendência de contrato: o endpoint `GET /auditoria` (Integrante 2) ainda não existe na `develop`.
-  Se os nomes dos parâmetros ou da resposta forem diferentes, o ajuste fica em
-  `src/utils/auditoria.js` (`montarQueryAuditoria` e `normalizarPagina`).
 
 ## Testes executados
 
 ### 1. Testes unitários do frontend (`npm test`)
-`tests/auditoria.test.mjs` cobre normalização dos logs (formatos `tipo_evento` e `evento`),
-resposta paginada e lista simples, montagem da query, validação do período, data sem fuso e paginação.
-Resultado: **81 passando, 0 falhas**, junto com os testes anteriores. `eslint` sem avisos e `vite build` ok.
+`tests/auditoria.test.mjs` cobre a normalização dos logs no formato do backend (com `dados`) e nos formatos antigos,
+a página paginada (`tamanho`, `total_paginas`) e a lista simples, a montagem da query, a validação do período,
+a data sem fuso e a paginação.
+Resultado: **83 passando, 0 falhas**, junto com os testes anteriores. `eslint` sem avisos e `vite build` ok.
 
 ### 2. Integração da tela com a API simulada (jsdom, `fetch` simulado)
 
@@ -51,15 +50,15 @@ Resultado: **81 passando, 0 falhas**, junto com os testes anteriores. `eslint` s
 | 14 | Sem token: redireciona para `/login` sem chamar a API | OK |
 | 15 | Resposta como lista simples | OK |
 
-### 3. Backend da Sprint 10 (CRUDs administrativos)
-A branch `feature/sprint10-cruds-admin` foi mesclada sobre a branch de integração (#76) e a suíte
-completa do `core-service` foi executada: **460 testes passando**, sem conflitos de merge.
-Isso inclui `test_sprint10_endpoints.py`, `test_sprint10_seguranca.py` e `test_sprint10_validacoes.py`
-(tarifas, serviços adicionais e comodidades: cadastro, consulta, edição, exclusão, validação e acesso só de admin).
+### 3. Backend
+A branch foi atualizada com a `develop` (que já inclui o endpoint `GET /auditoria`) e a suíte do `core-service`
+foi executada: **552 passando e 2 falhando**. As 2 falhas são em `tests/test_avaliacoes_api.py`
+(`test_sem_autenticacao_retorna_401` e `test_minhas_sem_autenticacao_retorna_401`: esperam 401 e recebem 403).
+Não têm relação com este PR e provavelmente dependem da versão do FastAPI do ambiente de teste.
 
 ## Ainda não testado (dependências)
 
-- Tela de auditoria contra o backend real: depende do endpoint `GET /auditoria` (Integrante 2).
+- Tela de auditoria contra o backend real (com MongoDB e `docker compose up`): foi testada só com respostas simuladas no formato do contrato.
 - Painel de tarifas, serviços e comodidades (Integrante 3): ainda não está na `develop`.
   Quando entrar, repetir o roteiro: criar, editar, excluir (com confirmação), mensagens de erro e acesso só de admin.
 - Roteiro manual de ponta a ponta (com `docker compose up`): login como admin → `/admin/auditoria` →

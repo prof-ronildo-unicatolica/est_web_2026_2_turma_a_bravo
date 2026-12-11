@@ -34,8 +34,9 @@ export default function ProtectedRoute({ children, adminOnly = false }) {
 
   if (carregando) {
     return (
-      <div className="alert alert-info">
-        Verificando acesso...
+      <div className="d-flex align-items-center gap-2 text-secondary py-4" role="status">
+        <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+        <span>Verificando acesso...</span>
       </div>
     )
   }

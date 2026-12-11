@@ -139,11 +139,15 @@ export default function AuditoriaAdmin() {
         <div className="row g-2 align-items-end">
           <div className="col-md-3">
             <label className="form-label small mb-1" htmlFor="f-operacao">Operação</label>
-            <input id="f-operacao" className="form-control form-control-sm" value={formulario.operacao} onChange={(e) => alterar('operacao', e.target.value)} />
+            <input id="f-operacao" className="form-control form-control-sm" list="operacoes-conhecidas" placeholder="Nome exato da operação" value={formulario.operacao} onChange={(e) => alterar('operacao', e.target.value)} />
+            <datalist id="operacoes-conhecidas">
+              <option value="reserva_cancelada_pelo_cliente" />
+              <option value="disciplina.criada" />
+            </datalist>
           </div>
           <div className="col-md-3">
             <label className="form-label small mb-1" htmlFor="f-responsavel">Responsável</label>
-            <input id="f-responsavel" className="form-control form-control-sm" value={formulario.responsavel} onChange={(e) => alterar('responsavel', e.target.value)} />
+            <input id="f-responsavel" type="email" className="form-control form-control-sm" placeholder="E-mail exato" value={formulario.responsavel} onChange={(e) => alterar('responsavel', e.target.value)} />
           </div>
           <div className="col-md-2">
             <label className="form-label small mb-1" htmlFor="f-inicio">De</label>

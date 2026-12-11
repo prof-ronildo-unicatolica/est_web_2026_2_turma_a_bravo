@@ -50,7 +50,7 @@ export default function Admin() {
           </p>
         </div>
 
-        <div className="d-flex gap-2">
+        <div className="d-grid d-md-flex gap-2 w-100 w-md-auto">
           <Link to="/admin/auditoria" className="btn btn-outline-primary btn-lg px-4">
             Auditoria
           </Link>

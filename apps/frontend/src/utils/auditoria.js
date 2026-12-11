@@ -1,8 +1,11 @@
 export const POR_PAGINA_PADRAO = 20
 
+// Contrato de GET /auditoria (docs/auditoria-api.md do backend):
+// item = { id, operacao, responsavel, data_hora, dados }
+// pagina = { itens, total, pagina, tamanho, total_paginas }
 const CAMPOS_OPERACAO = ['operacao', 'tipo_evento', 'evento', 'acao']
-const CAMPOS_RESPONSAVEL = ['responsavel', 'usuario_email', 'usuario', 'cliente_email', 'email']
-const CAMPOS_DATA = ['timestamp', 'data_hora', 'criado_em', 'data']
+const CAMPOS_RESPONSAVEL = ['responsavel', 'usuario_email', 'cliente_email', 'email']
+const CAMPOS_DATA = ['data_hora', 'timestamp', 'criado_em', 'data']
 const CAMPOS_ID = ['id', '_id']
 // Campos que ja aparecem nas colunas da tabela; o restante vai para "detalhes".
 const CAMPOS_PRINCIPAIS = new Set([
@@ -10,6 +13,7 @@ const CAMPOS_PRINCIPAIS = new Set([
   ...CAMPOS_RESPONSAVEL,
   ...CAMPOS_DATA,
   ...CAMPOS_ID,
+  'dados',
 ])
 
 function primeiroValor(registro, campos) {
@@ -20,15 +24,22 @@ function primeiroValor(registro, campos) {
   return null
 }
 
-// Os registros do MongoDB tem formatos diferentes conforme o evento que os gerou
-// (tipo_evento, evento...). Aqui tudo vira o mesmo formato para a tabela.
+function textoDoValor(valor) {
+  if (valor === null || valor === undefined) return '-'
+  return typeof valor === 'object' ? JSON.stringify(valor) : String(valor)
+}
+
+// Os dados especificos de cada operacao vem em `dados`; campos soltos no proprio
+// registro (formato antigo) tambem sao aceitos.
 export function normalizarLog(registro, indice = 0) {
-  const detalhes = Object.entries(registro ?? {})
-    .filter(([campo]) => !CAMPOS_PRINCIPAIS.has(campo))
-    .map(([campo, valor]) => ({
-      campo,
-      valor: typeof valor === 'object' && valor !== null ? JSON.stringify(valor) : String(valor),
-    }))
+  const dados = registro?.dados && typeof registro.dados === 'object' ? registro.dados : {}
+  const soltos = Object.fromEntries(
+    Object.entries(registro ?? {}).filter(([campo]) => !CAMPOS_PRINCIPAIS.has(campo)),
+  )
+  const detalhes = Object.entries({ ...soltos, ...dados }).map(([campo, valor]) => ({
+    campo,
+    valor: textoDoValor(valor),
+  }))
 
   return {
     id: String(primeiroValor(registro, CAMPOS_ID) ?? `linha-${indice}`),
@@ -39,19 +50,16 @@ export function normalizarLog(registro, indice = 0) {
   }
 }
 
-// Aceita a resposta paginada ({itens|items|logs|dados, total, pagina, por_pagina})
-// ou uma lista simples. Sem total informado, usa a quantidade de itens recebidos.
+// Usa os campos da pagina enviados pelo backend (`tamanho`, `total_paginas`).
+// Tambem aceita uma lista simples. `total_paginas` vem 0 sem resultados; a tela mostra 1.
 export function normalizarPagina(resposta, pagina = 1, porPagina = POR_PAGINA_PADRAO) {
-  const lista = Array.isArray(resposta)
-    ? resposta
-    : (resposta?.itens ?? resposta?.items ?? resposta?.logs ?? resposta?.dados ?? [])
+  const lista = Array.isArray(resposta) ? resposta : (resposta?.itens ?? [])
   const itens = lista.map(normalizarLog)
-  const total = Number(Array.isArray(resposta) ? itens.length : (resposta?.total ?? itens.length))
-  const tamanho = Number(
-    (Array.isArray(resposta) ? null : (resposta?.por_pagina ?? resposta?.limite)) || porPagina,
-  )
-  const paginaAtual = Number((Array.isArray(resposta) ? null : resposta?.pagina) || pagina)
-  const totalPaginas = Math.max(1, Math.ceil(total / tamanho))
+  const paginada = !Array.isArray(resposta) && resposta
+  const total = Number(paginada?.total ?? itens.length)
+  const tamanho = Number(paginada?.tamanho || porPagina)
+  const paginaAtual = Number(paginada?.pagina || pagina)
+  const totalPaginas = Math.max(1, Number(paginada?.total_paginas) || Math.ceil(total / tamanho))
 
   return { itens, total, pagina: paginaAtual, porPagina: tamanho, totalPaginas }
 }

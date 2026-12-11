@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../services/api'
+import { CarregandoSkeleton, SkeletonLista } from '../components/Skeleton'
 
 const estadoInicial = {
   nome: '',
@@ -188,10 +189,10 @@ export default function Cidades() {
               </div>
 
               {carregando ? (
-                <div className="alert alert-info mb-0">Carregando cidades...</div>
+                <CarregandoSkeleton rotulo="Carregando cidades..."><SkeletonLista linhas={4} /></CarregandoSkeleton>
               ) : (
                 <div className="table-responsive">
-                  <table className="table align-middle table-hover mb-0 city-table">
+                  <table className="table align-middle table-hover mb-0 city-table tabela-cartoes">
                     <thead>
                       <tr>
                         <th>Cidade</th>
@@ -204,17 +205,17 @@ export default function Cidades() {
                     <tbody>
                       {cidades.map((cidade) => (
                         <tr key={cidade.id}>
-                          <td>
+                          <td data-label="Cidade">
                             <div className="fw-semibold">{cidade.nome}</div>
                           </td>
-                          <td>
+                          <td data-label="UF">
                             <span className="city-uf">{cidade.uf}</span>
                           </td>
-                          <td>{cidade.hoteis}</td>
-                          <td>
+                          <td data-label="Hotéis">{cidade.hoteis}</td>
+                          <td data-label="Status">
                             <span className="city-status">{cidade.status}</span>
                           </td>
-                          <td className="text-end">
+                          <td className="text-end" data-label="Ações">
                             <div className="city-actions justify-content-end">
                               <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => handleEditar(cidade)}>
                                 Editar
