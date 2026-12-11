@@ -1,12 +1,23 @@
 import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../services/api'
+import { mensagemDoErro } from '../utils/erros'
+
+const MENSAGEM_CREDENCIAIS = 'E-mail ou senha incorretos'
 
 export default function Login() {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const navigate = useNavigate()
+  const location = useLocation()
+  const sessaoExpirada = location.state?.motivo === 'sessao_expirada'
 
   async function handleSubmit(event) {
     event.preventDefault()
+    setErro('')
+    setEnviando(true)
 
     try {
       const resposta = await apiFetch('/auth/login', {
@@ -19,9 +30,13 @@ export default function Login() {
 
       localStorage.setItem('token', resposta.access_token)
 
-      alert('Login realizado com sucesso')
-    } catch (erro) {
-      alert('E-mail ou senha incorretos')
+      // Volta para a tela em que a sessao expirou (ou para o inicio).
+      navigate(location.state?.de || '/', { replace: true })
+    } catch (erroApi) {
+      // So o 401 significa credencial errada; 503 e falha de conexao tem mensagem propria.
+      setErro(erroApi.status === 401 ? MENSAGEM_CREDENCIAIS : mensagemDoErro(erroApi))
+    } finally {
+      setEnviando(false)
     }
   }
 
@@ -29,6 +44,18 @@ export default function Login() {
     <div className="card shadow-sm">
       <div className="card-body p-4">
         <h2 className="mb-4">Login</h2>
+
+        {sessaoExpirada && !erro && (
+          <div className="alert alert-warning" role="alert">
+            Sua sessão expirou. Faça login novamente para continuar.
+          </div>
+        )}
+
+        {erro && (
+          <div className="alert alert-danger" role="alert">
+            {erro}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           <div className="mb-3">
@@ -53,8 +80,8 @@ export default function Login() {
             />
           </div>
 
-          <button type="submit" className="btn btn-primary">
-            Entrar
+          <button type="submit" className="btn btn-primary" disabled={enviando}>
+            {enviando ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
       </div>
