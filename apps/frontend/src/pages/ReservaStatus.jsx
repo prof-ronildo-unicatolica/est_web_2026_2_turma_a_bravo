@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import AvaliacaoForm from '../components/AvaliacaoForm'
 import { apiFetch } from '../services/api'
+import { listarMinhasAvaliacoes } from '../services/avaliacoes'
+import { deveMostrarAvaliacao, idsReservasAvaliadas } from '../utils/avaliacao'
 import { formatarMoeda, paraCentavos } from '../utils/precificacao'
+import { CarregandoSkeleton, SkeletonCartao } from '../components/Skeleton'
 
 const INTERVALO_MS = 3000
 const STATUS_EM_ANDAMENTO = ['Pendente', 'Processando']
@@ -96,6 +100,30 @@ function useDetalhesDoQuarto(reserva) {
   return detalhes
 }
 
+// Para reservas confirmadas, consulta se o usuario ja avaliou (GET /avaliacoes/minhas).
+// Se a consulta falhar, o formulario nao e exibido (nao da para saber se ja avaliou).
+function useReservasAvaliadas(reserva) {
+  const [avaliadas, setAvaliadas] = useState(null)
+  const confirmada = reserva?.status === 'Confirmada'
+
+  useEffect(() => {
+    if (!confirmada) return undefined
+    let ativo = true
+
+    listarMinhasAvaliacoes()
+      .then((lista) => {
+        if (ativo) setAvaliadas(idsReservasAvaliadas(lista))
+      })
+      .catch(() => {})
+
+    return () => {
+      ativo = false
+    }
+  }, [confirmada])
+
+  return [avaliadas, setAvaliadas]
+}
+
 function ErroConsulta({ mensagem }) {
   return (
     <div className="alert alert-danger">
@@ -167,7 +195,7 @@ function Voucher({ reserva, codigo, detalhes }) {
           </dd>
         </dl>
       </div>
-      <div className="card-footer d-flex gap-2">
+      <div className="card-footer d-grid d-sm-flex gap-2">
         <button type="button" className="btn btn-outline-secondary" onClick={() => window.print()}>
           Imprimir voucher
         </button>
@@ -203,21 +231,43 @@ function Cancelada({ codigo }) {
 
 export default function ReservaStatus() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { reserva, erro } = useReserva(id)
   const detalhes = useDetalhesDoQuarto(reserva)
+  const [avaliadas, setAvaliadas] = useReservasAvaliadas(reserva)
 
   if (erro === '401') return <Navigate to="/login" replace />
 
   if (!reserva) {
     if (erro) return <ErroConsulta mensagem={erro} />
-    return <div className="alert alert-info">Carregando reserva...</div>
+    return (
+      <CarregandoSkeleton rotulo="Carregando reserva...">
+        <SkeletonCartao linhas={5} />
+      </CarregandoSkeleton>
+    )
   }
 
   const codigo = reserva.id.slice(0, 8).toUpperCase()
 
   if (emAndamento(reserva)) return <Processando codigo={codigo} erro={erro} />
   if (reserva.status === 'Confirmada') {
-    return <Voucher reserva={reserva} codigo={codigo} detalhes={detalhes} />
+    const mostrarForm = avaliadas && deveMostrarAvaliacao(reserva, avaliadas)
+    const acabouDeAvaliar = avaliadas?.has(reserva.id) && !mostrarForm
+    return (
+      <>
+        <Voucher reserva={reserva} codigo={codigo} detalhes={detalhes} />
+        {mostrarForm && (
+          <AvaliacaoForm
+            reservaId={reserva.id}
+            onAvaliada={() => setAvaliadas(new Set([...avaliadas, reserva.id]))}
+            onSessaoExpirada={() => navigate('/login', { replace: true })}
+          />
+        )}
+        {acabouDeAvaliar && (
+          <div className="alert alert-success mt-4">Obrigado! Sua avaliação foi registrada.</div>
+        )}
+      </>
+    )
   }
   return <Cancelada codigo={codigo} />
 }

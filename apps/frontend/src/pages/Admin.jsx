@@ -55,6 +55,11 @@ export default function Admin() {
             Gerenciar cadastros
           </Link>
           <Link to="/perfil" className="btn btn-outline-secondary btn-lg px-4">
+        <div className="d-grid d-md-flex gap-2 w-100 w-md-auto">
+          <Link to="/admin/auditoria" className="btn btn-outline-primary btn-lg px-4">
+            Auditoria
+          </Link>
+          <Link to="/perfil" className="btn btn-primary btn-lg px-4">
             Ver perfil
           </Link>
         </div>
