@@ -14,6 +14,7 @@ import AuditoriaAdmin from './pages/AuditoriaAdmin'
 import Checkout from './pages/Checkout'
 import MinhasReservas from './pages/MinhasReservas'
 import ReservaStatus from './pages/ReservaStatus'
+import { AvisoIndisponibilidade, OuvinteSessao } from './components/ErrosGlobais'
 
 export default function App() {
   const [menuAberto, setMenuAberto] = useState(false)
@@ -76,7 +77,11 @@ export default function App() {
         </div>
       </nav>
 
+      <OuvinteSessao />
+
       <div className="container">
+        <AvisoIndisponibilidade />
+
         <div className="row g-4">
           <div className="col-lg-3 d-none d-lg-block">
             <Sidebar />

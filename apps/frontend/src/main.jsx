@@ -10,7 +10,9 @@ import './custom.css'
 ReactDOM.createRoot(document.getElementById('root')).render(
    <React.StrictMode>
     <BrowserRouter>
-      <App />
+    <ErrorBoundary>
+        <App />
+    </ErrorBoundary>
     </BrowserRouter>
   </React.StrictMode>,
 )
