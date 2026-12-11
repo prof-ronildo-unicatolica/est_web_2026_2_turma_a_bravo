@@ -1,5 +1,4 @@
-
-"""Worker de publicacao e recuperacao de eventos Outbox - Sprint 6."""
+"""Worker de publicacao e recuperacao de eventos Outbox."""
 
 import asyncio
 import logging
@@ -9,10 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
-from app.core.rabbitmq import publish_event
+from app.core.rabbitmq import ERROS_CONEXAO, publish_event
 
-# Carrega os modelos relacionados para o SQLAlchemy reconhecer
-# as tabelas e os relacionamentos utilizados pelo Outbox.
 from app.models.hotel import Hotel
 from app.models.quarto import Quarto
 from app.models.reserva import Reserva
@@ -30,7 +27,7 @@ def agora_utc():
 
 
 def buscar_eventos_pendentes(db: Session):
-    """Busca eventos pendentes, bloqueando as linhas selecionadas."""
+    """Busca eventos pendentes com bloqueio das linhas."""
 
     consulta = (
         select(EventoOutbox)
@@ -46,9 +43,11 @@ def buscar_eventos_pendentes(db: Session):
 async def processar_lote():
     """Publica eventos pendentes e registra o resultado."""
 
-    db = SessionLocal()
+    db = None
 
     try:
+        db = SessionLocal()
+
         eventos = buscar_eventos_pendentes(db)
 
         for evento in eventos:
@@ -69,40 +68,83 @@ async def processar_lote():
                     evento.fila,
                 )
 
-            except Exception as erro:
+            except ERROS_CONEXAO as erro:
                 evento.tentativas += 1
-                evento.ultimo_erro = str(erro)
+                evento.ultimo_erro = type(erro).__name__
 
                 logger.warning(
-                    "Falha na publicacao do evento %s: %s",
+                    "RabbitMQ indisponivel. Evento %s permanece pendente.",
                     evento.id,
-                    erro,
                 )
+
+                # Interrompe o lote durante falhas de conexao.
+                break
+
+            except Exception as erro:
+                evento.tentativas += 1
+                evento.ultimo_erro = type(erro).__name__
+
+                logger.warning(
+                    "Falha no evento %s: %s",
+                    evento.id,
+                    type(erro).__name__,
+                )
+
+                # Uma falha individual nao impede os demais eventos.
+                continue
 
         db.commit()
 
     except Exception:
-        db.rollback()
         logger.exception(
             "Erro ao processar eventos Outbox"
         )
 
+        if db is not None:
+            try:
+                db.rollback()
+
+            except Exception:
+                logger.exception(
+                    "Falha ao executar rollback do Outbox"
+                )
+
     finally:
-        db.close()
+        if db is not None:
+            try:
+                db.close()
+
+            except Exception:
+                logger.exception(
+                    "Falha ao encerrar sessao do Outbox"
+                )
 
 
 async def main():
-    """Executa continuamente a verificacao de eventos pendentes."""
+    """Executa continuamente o processamento dos eventos."""
 
     logger.info("Worker Outbox iniciado.")
 
     while True:
-        await processar_lote()
+        try:
+            await processar_lote()
+
+        except asyncio.CancelledError:
+            logger.info("Processamento Outbox cancelado.")
+            raise
+
+        except Exception:
+            logger.exception(
+                "Falha inesperada no Outbox. "
+                "O processamento sera retomado."
+            )
+
         await asyncio.sleep(INTERVALO_SEGUNDOS)
 
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
+
     except KeyboardInterrupt:
         logger.info("Worker Outbox encerrado.")
