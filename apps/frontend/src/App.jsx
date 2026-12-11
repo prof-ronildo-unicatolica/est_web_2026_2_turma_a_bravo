@@ -9,6 +9,7 @@ import Cadastro from './pages/Cadastro'
 import Perfil from './pages/Perfil'
 import ProtectedRoute from './components/ProtectedRoute'
 import Admin from './pages/Admin'
+import AuditoriaAdmin from './pages/AuditoriaAdmin'
 import Checkout from './pages/Checkout'
 import MinhasReservas from './pages/MinhasReservas'
 import ReservaStatus from './pages/ReservaStatus'
@@ -92,6 +93,7 @@ export default function App() {
               <Route path="/minhas-reservas" element={<ProtectedRoute><MinhasReservas /></ProtectedRoute>} />
               <Route path="/reservas/:id" element={<ProtectedRoute><ReservaStatus /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
+              <Route path="/admin/auditoria" element={<ProtectedRoute adminOnly><AuditoriaAdmin /></ProtectedRoute>} />
             </Routes>
           </div>
         </div>
