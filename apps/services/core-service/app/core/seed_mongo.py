@@ -136,7 +136,20 @@ async def ensure_catalogo_hoteis(db: AsyncIOMotorDatabase):
         name="tx_catalogo_hoteis_busca",
     )
 
+async def ensure_indices_mongo(db: AsyncIOMotorDatabase):
+    logs = db["logs_auditoria"]
+    await logs.create_index(
+        [("timestamp", -1), ("_id", -1)], name="ix_logs_auditoria_data"
+    )
 
+    for campo in ("evento", "tipo_evento", "responsavel", "cliente_email"):
+        await logs.create_index(
+            [(campo, 1), ("timestamp", -1), ("_id", -1)],
+            name=f"ix_logs_auditoria_{campo}",
+        )
+
+    await db["users"].create_index("email", name="ix_users_email")
+    
 async def seed_mongo_users(db: AsyncIOMotorDatabase):
     try:
         users_collection = db["users"]

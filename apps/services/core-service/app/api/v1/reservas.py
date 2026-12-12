@@ -43,7 +43,7 @@ router = APIRouter(prefix="/reservas", tags=["Reservas"])
     response_model=ReservaResponseSchema,
     status_code=status.HTTP_202_ACCEPTED,
 )
-async def solicitar_reserva(
+def solicitar_reserva(
     payload: ReservaCreateSchema,
     db: Session = Depends(get_db),
     usuario: dict = Depends(get_current_user),
@@ -147,31 +147,19 @@ async def solicitar_reserva(
         tentativas=0,
     )
 
-    try:
-        # Insere primeiro a reserva no PostgreSQL.
-        db.add(reserva)
-        db.flush()
+    def listar_reservas(
+    response: Response,
+    paginacao: Paginacao = Depends(parametros_paginacao),
+    db: Session = Depends(get_db),
+    usuario: dict = Depends(get_current_user),
+):
+    consulta = (
+        db.query(Reserva)
+        .filter(Reserva.cliente_email == usuario["email"])
+        .order_by(Reserva.criado_em.desc(), Reserva.id.desc())
+    )
 
-        # Insere o evento Outbox na mesma transacao.
-        db.add(registro_outbox)
-
-        # Confirma os dois registros juntos.
-        db.commit()
-
-        db.refresh(reserva)
-
-    except Exception as erro:
-        db.rollback()
-        logger.exception(
-            "Erro ao registrar reserva e evento Outbox"
-        )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Nao foi possivel registrar a reserva",
-        ) from erro
-
-    # O outbox-worker publicara a mensagem no RabbitMQ.
-    return reserva
+    return paginar(consulta, paginacao, response)
 
 
 @router.get(
@@ -213,8 +201,8 @@ def consultar_reserva(
     response_model=CancelamentoResponseSchema,
     status_code=status.HTTP_200_OK,
 )
-async def cancelar_reserva(
-    reserva_id: uuid.UUID,
+def cancelar_reserva(
+        reserva_id: uuid.UUID,
     db: Session = Depends(get_db),
     usuario: dict = Depends(get_current_user),
 ):
