@@ -41,6 +41,7 @@ class EventoOutbox(Base):
         String(20),
         nullable=False,
         default="Pendente",
+        index=True,
     )
 
     tentativas: Mapped[int] = mapped_column(
