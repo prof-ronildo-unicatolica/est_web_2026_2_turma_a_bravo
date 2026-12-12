@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiFetch } from '../services/api'
+import { mensagemDeErro } from '../utils/mensagens'
 
 export default function Cadastro() {
   const [nome, setNome] = useState('')
@@ -8,13 +9,19 @@ export default function Cadastro() {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
+  const [enviando, setEnviando] = useState(false)
   const navigate = useNavigate()
+  const temporizador = useRef(null)
+
+  // Evita navegar depois de sair da tela.
+  useEffect(() => () => clearTimeout(temporizador.current), [])
 
   async function handleSubmit(event) {
     event.preventDefault()
 
     setErro('')
     setSucesso('')
+    setEnviando(true)
 
     try {
       await apiFetch('/auth/register', {
@@ -27,12 +34,14 @@ export default function Cadastro() {
       })
 
       setSucesso('Cadastro realizado com sucesso!')
+      setEnviando(false)
 
-      setTimeout(() => {
+      temporizador.current = setTimeout(() => {
         navigate('/login')
       }, 1500)
-    } catch (erro) {
-      setErro('Não foi possível realizar o cadastro.')
+    } catch (e) {
+      setErro(mensagemDeErro(e, 'Não foi possível realizar o cadastro.'))
+      setEnviando(false)
     }
   }
 
@@ -42,13 +51,13 @@ export default function Cadastro() {
         <h2 className="mb-4">Cadastro</h2>
 
         {erro && (
-          <div className="alert alert-danger">
+          <div className="alert alert-danger" role="alert">
             {erro}
           </div>
         )}
 
         {sucesso && (
-          <div className="alert alert-success">
+          <div className="alert alert-success" role="status">
             {sucesso}
           </div>
         )}
@@ -58,6 +67,7 @@ export default function Cadastro() {
             <label htmlFor="cadastro-nome" className="form-label">Nome</label>
             <input id="cadastro-nome"
               type="text"
+              autoComplete="name"
               className="form-control"
               value={nome}
               onChange={(event) => setNome(event.target.value)}
@@ -69,6 +79,7 @@ export default function Cadastro() {
             <label htmlFor="cadastro-email" className="form-label">E-mail</label>
             <input id="cadastro-email"
               type="email"
+              autoComplete="email"
               className="form-control"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -80,6 +91,7 @@ export default function Cadastro() {
             <label htmlFor="cadastro-senha" className="form-label">Senha</label>
             <input id="cadastro-senha"
               type="password"
+              autoComplete="new-password"
               className="form-control"
               value={senha}
               onChange={(event) => setSenha(event.target.value)}
@@ -88,8 +100,8 @@ export default function Cadastro() {
             />
           </div>
 
-          <button type="submit" className="btn btn-primary">
-            Cadastrar
+          <button type="submit" className="btn btn-primary" disabled={enviando || Boolean(sucesso)}>
+            {enviando ? 'Cadastrando...' : 'Cadastrar'}
           </button>
         </form>
       </div>

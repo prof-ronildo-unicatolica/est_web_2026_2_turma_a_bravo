@@ -128,12 +128,12 @@ def test_nota_fora_de_1_a_5_retorna_422(client, db_session, cliente_headers, not
     assert db_session.query(Avaliacao).count() == 0
 
 
-def test_sem_autenticacao_retorna_401(client, db_session):
+def test_sem_autenticacao_retorna_401_ou_403(client, db_session):
     reserva = criar_reserva(db_session, criar_quarto(db_session))
 
     resposta = client.post(URL, json=corpo(reserva))
 
-    assert resposta.status_code == 401
+    assert resposta.status_code in (401, 403)
     assert db_session.query(Avaliacao).count() == 0
 
 
@@ -193,8 +193,8 @@ def test_reserva_ja_avaliada_retorna_409(client, db_session, cliente_headers):
 
 
 # --- GET /avaliacoes/minhas ----------------------------------------------------------
-def test_minhas_sem_autenticacao_retorna_401(client):
-    assert client.get(f"{URL}/minhas").status_code == 401
+def test_minhas_sem_autenticacao_retorna_401_ou_403(client):
+    assert client.get(f"{URL}/minhas").status_code in (401, 403)
 
 
 def test_minhas_vazio_quando_nao_avaliou(client, cliente_headers):

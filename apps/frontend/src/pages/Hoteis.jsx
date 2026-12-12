@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../services/api'
+import { mensagemDeErro } from '../utils/mensagens'
 import NotaMedia from '../components/NotaMedia'
 import { CarregandoSkeleton, SkeletonLista } from '../components/Skeleton'
 
@@ -19,6 +20,8 @@ export default function Hoteis() {
   const [editandoId, setEditandoId] = useState(null)
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
+  // Resultado da ultima acao do usuario: { tipo: 'success' | 'danger', texto }
+  const [aviso, setAviso] = useState(null)
 
   async function carregarDados() {
     try {
@@ -50,9 +53,11 @@ export default function Hoteis() {
     event.preventDefault()
 
     if (!form.nome.trim() || !form.cidade_id || !form.endereco.trim()) {
-      alert('Informe o nome do hotel, a cidade e o endereço.')
+      setAviso({ tipo: 'danger', texto: 'Informe o nome do hotel, a cidade e o endereço.' })
       return
     }
+
+    setAviso(null)
 
     try {
       const payload = {
@@ -77,10 +82,14 @@ export default function Hoteis() {
       }
 
       await carregarDados()
+      setAviso({
+        tipo: 'success',
+        texto: editandoId !== null ? 'Hotel atualizado com sucesso.' : 'Hotel cadastrado com sucesso.',
+      })
       setEditandoId(null)
       setForm(estadoInicial)
-    } catch {
-      alert('Não foi possível salvar o hotel.')
+    } catch (e) {
+      setAviso({ tipo: 'danger', texto: mensagemDeErro(e, 'Não foi possível salvar o hotel.') })
     }
   }
 
@@ -96,17 +105,22 @@ export default function Hoteis() {
     })
   }
 
-  async function handleExcluir(id) {
-    try {
-      await apiFetch(`/hoteis/${id}`, { method: 'DELETE' })
-      await carregarDados()
+  async function handleExcluir(hotel) {
+    if (!window.confirm(`Excluir o hotel ${hotel.nome}? Esta ação não pode ser desfeita.`)) return
 
-      if (editandoId === id) {
+    setAviso(null)
+
+    try {
+      await apiFetch(`/hoteis/${hotel.id}`, { method: 'DELETE' })
+      await carregarDados()
+      setAviso({ tipo: 'success', texto: `Hotel ${hotel.nome} excluído.` })
+
+      if (editandoId === hotel.id) {
         setEditandoId(null)
         setForm(estadoInicial)
       }
-    } catch {
-      alert('Não foi possível excluir o hotel.')
+    } catch (e) {
+      setAviso({ tipo: 'danger', texto: mensagemDeErro(e, 'Não foi possível excluir o hotel.') })
     }
   }
 
@@ -128,7 +142,14 @@ export default function Hoteis() {
       </div>
 
       {erro && (
-        <div className="alert alert-warning">{erro}</div>
+        <div className="alert alert-warning" role="alert">{erro}</div>
+      )}
+
+      {aviso && (
+        <div className={`alert alert-${aviso.tipo} alert-dismissible`} role={aviso.tipo === 'danger' ? 'alert' : 'status'}>
+          {aviso.texto}
+          <button type="button" className="btn-close" aria-label="Fechar aviso" onClick={() => setAviso(null)} />
+        </div>
       )}
 
       <div className="row g-4 align-items-start">
@@ -289,7 +310,7 @@ export default function Hoteis() {
                               <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => handleEditar(hotel)}>
                                 Editar
                               </button>
-                              <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleExcluir(hotel.id)}>
+                              <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => handleExcluir(hotel)}>
                                 Excluir
                               </button>
                             </div>

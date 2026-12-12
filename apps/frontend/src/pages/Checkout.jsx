@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../services/api'
 import NotaMedia from '../components/NotaMedia'
+import { mensagemDeErro } from '../utils/mensagens'
 import { CarregandoSkeleton, SkeletonPagina } from '../components/Skeleton'
 import {
   calcularCotacao,
@@ -152,7 +153,11 @@ export default function Checkout() {
       })
       navigate(`/reservas/${reserva.id}`)
     } catch (e) {
-      setErroEnvio(e.message)
+      if (e.status === 401) {
+        navigate('/login')
+        return
+      }
+      setErroEnvio(mensagemDeErro(e, 'Não foi possível confirmar a reserva. Tente novamente.'))
       setEnviando(false)
     }
   }
@@ -218,7 +223,11 @@ export default function Checkout() {
         </p>
       </div>
 
-      {erroApi && <div className="alert alert-warning">{erroApi}</div>}
+      {erroApi && (
+        <div className="alert alert-warning" role="alert">
+          {erroApi}
+        </div>
+      )}
 
       <div className="row g-4 align-items-start">
         <div className="col-lg-7">
@@ -359,6 +368,7 @@ export default function Checkout() {
                     <input
                       type="number"
                       className="form-control"
+                      aria-label={`Idade da criança ${indice + 1}`}
                       min={0}
                       max={17}
                       placeholder="Idade (0 a 17)"
@@ -611,7 +621,11 @@ export default function Checkout() {
                 </div>
               )}
 
-              {erroEnvio && <div className="alert alert-danger mt-3 mb-0">{erroEnvio}</div>}
+              {erroEnvio && (
+                <div className="alert alert-danger mt-3 mb-0" role="alert">
+                  {erroEnvio}
+                </div>
+              )}
             </div>
           </div>
         </div>
