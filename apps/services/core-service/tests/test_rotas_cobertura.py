@@ -170,11 +170,19 @@ import pytest  # noqa: E402
 @pytest.fixture
 def rabbit_ok():
     """Simula o RabbitMQ disponivel (nao existe broker no CI)."""
+    canal = MagicMock()
+    canal.close = AsyncMock()
+
     conexao = MagicMock()
     conexao.close = AsyncMock()
-    with patch("aio_pika.connect_robust", AsyncMock(return_value=conexao)):
-        yield
+    conexao.channel = AsyncMock(return_value=canal)
+    conexao.__aenter__ = AsyncMock(return_value=conexao)
+    conexao.__aexit__ = AsyncMock(return_value=False)
 
+    with patch("aio_pika.connect", AsyncMock(return_value=conexao)), patch(
+        "aio_pika.connect_robust", AsyncMock(return_value=conexao)
+    ):
+        yield
 
 def _mongo(ping):
     m = MagicMock()
