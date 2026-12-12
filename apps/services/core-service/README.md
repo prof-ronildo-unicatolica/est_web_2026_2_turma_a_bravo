@@ -1,10 +1,11 @@
-# Core Service - Backend (FastAPI + PostgreSQL + MongoDB)
+# Core Service - Backend (FastAPI + PostgreSQL + MongoDB + RabbitMQ)
 
-Este diretório contém o **Core Service**, a API principal do Sistema de Reservas de Rede Hoteleira, desenvolvida em **FastAPI** (Python). 
+API principal do Sistema de Reservas de Rede Hoteleira. Cadastro de cidades, hotéis, quartos,
+comodidades, serviços adicionais e tarifas de temporada; reserva assíncrona (Transactional
+Outbox + RabbitMQ), cancelamento com multa, avaliações e trilha de auditoria.
 
-Atualmente, o projeto inclui uma estrutura de tutorial acadêmico que demonstra o acesso e a manipulação de dados em bancos relacional (PostgreSQL via SQLAlchemy e Alembic) e NoSQL (MongoDB via Motor).
-
----
+Processos do projeto: `core-service` (API), `outbox-worker`, `reservation-worker` e
+`audit-worker`, todos em `docker-compose.yml`.
 
 ## Tecnologias e Dependências
 
@@ -89,13 +90,30 @@ Nunca versione o arquivo `.env` real.
 
 ## Rotas Disponíveis (Endpoints)
 
-Após iniciar o servidor, acesse a documentação interativa oficial do Swagger em **`http://localhost:8000/docs`**.
+Documentação interativa: **`http://localhost:8000/docs`**. Prefixo das rotas: `/api/v1`.
+Coleção Postman em [`../../../docs/postman`](../../../docs/postman/README.md).
 
-* **`GET /`**: Rota raiz de boas-vindas.
-* **`GET /api/v1/health`**: Verifica a saúde do sistema e testa ativamente a conexão com o Postgres e MongoDB.
-* **`GET /api/v1/sobre`**: Retorna dados de equipes e relacionamentos complexos do banco (Professor, Disciplina, Stacks, Tecnologias e Linguagens).
-* **`GET /api/v1/auditoria`**: Consulta a trilha de auditoria (somente administradores). Formato em [`docs/auditoria-api.md`](docs/auditoria-api.md).
----
+| Área | Rotas | Acesso |
+| :--- | :--- | :--- |
+| Saúde | `GET /health` | Público (503 se Postgres ou Mongo cair) |
+| Autenticação | `POST /auth/login`, `GET /auth/me`, `POST /auth/register` | Login público; `register` só admin |
+| Cidades e hotéis | `/cidades`, `/hoteis` (CRUD) | Leitura pública; escrita admin |
+| Quartos | `/quartos` (CRUD) | Leitura pública; escrita admin |
+| Comodidades | `/comodidades` (CRUD), `/hoteis/{id}/comodidades` | Leitura pública; escrita admin |
+| Serviços adicionais | `/servicos-adicionais` (CRUD) | Leitura pública; escrita admin |
+| Tarifas de temporada | `/tarifas-temporada` (CRUD) | Leitura pública; escrita admin |
+| Reservas | `POST /reservas` (202), `GET /reservas`, `GET /reservas/{id}`, `GET /reservas/{id}/multa`, `POST /reservas/{id}/cancelar` | Usuário autenticado |
+| Avaliações | `POST /avaliacoes`, `GET /avaliacoes/minhas` | Usuário autenticado |
+| Auditoria | `GET /auditoria` | Somente admin |
+
+Erros seguem o formato `{"detail": "mensagem", "codigo": "codigo_do_erro", "detalhes": {}}`.
+
+Detalhes em [`docs/sprint10-cruds-admin.md`](docs/sprint10-cruds-admin.md) e
+[`docs/auditoria-api.md`](docs/auditoria-api.md).
+
+## Testes
+
+    pytest -q --cov=app --cov-report=term-missing
 
 ## Estrutura de Diretórios Interna
 
