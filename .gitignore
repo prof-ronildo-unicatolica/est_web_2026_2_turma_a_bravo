@@ -49,3 +49,12 @@ _raw/
 
 # Permite versionar modelos sem credenciais
 !.env.exemplo
+# Testes
+test.db
+coverage.xml
+*.db-journal
+*.db-wal
+*.db-shm
+coverage.json
+coverage.xml
+.coverage.*

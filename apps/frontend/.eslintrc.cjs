@@ -8,6 +8,13 @@ module.exports = {
     'plugin:react-hooks/recommended',
   ],
   ignorePatterns: ['dist', '.eslintrc.cjs'],
+  overrides: [
+    {
+      // Arquivos auxiliares de teste exportam funcoes e componentes juntos.
+      files: ['tests/**/*.{js,jsx}'],
+      rules: { 'react-refresh/only-export-components': 'off' },
+    },
+  ],
   parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
   settings: { react: { version: '18.2' } },
   plugins: ['react-refresh'],

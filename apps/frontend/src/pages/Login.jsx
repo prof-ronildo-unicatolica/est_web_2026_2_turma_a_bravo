@@ -4,6 +4,9 @@ import { apiFetch } from '../services/api'
 import { mensagemDoErro } from '../utils/erros'
 
 const MENSAGEM_CREDENCIAIS = 'E-mail ou senha incorretos'
+import { useNavigate } from 'react-router-dom'
+import { apiFetch } from '../services/api'
+import { mensagemDeErro } from '../utils/mensagens'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -36,6 +39,13 @@ export default function Login() {
       // So o 401 significa credencial errada; 503 e falha de conexao tem mensagem propria.
       setErro(erroApi.status === 401 ? MENSAGEM_CREDENCIAIS : mensagemDoErro(erroApi))
     } finally {
+      navigate('/minhas-reservas')
+    } catch (e) {
+      setErro(
+        e.status === 401 || e.status === 400
+          ? 'E-mail ou senha incorretos.'
+          : mensagemDeErro(e, 'Não foi possível entrar. Tente novamente.'),
+      )
       setEnviando(false)
     }
   }
@@ -62,6 +72,7 @@ export default function Login() {
             <label htmlFor="login-email" className="form-label">E-mail</label>
             <input id="login-email"
               type="email"
+              autoComplete="email"
               className="form-control"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
@@ -73,6 +84,7 @@ export default function Login() {
             <label htmlFor="login-senha" className="form-label">Senha</label>
             <input id="login-senha"
               type="password"
+              autoComplete="current-password"
               className="form-control"
               value={senha}
               onChange={(event) => setSenha(event.target.value)}

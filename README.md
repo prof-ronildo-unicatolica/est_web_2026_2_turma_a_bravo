@@ -53,6 +53,40 @@ curl http://localhost:8000/health
 do Docker, o que já vem pronto e solução de problemas comuns:
 [**Guia de Primeiros Passos**](https://github.com/prof-ronildo-unicatolica/estagio-desenvolvimento-web/blob/main/docs/04_guias_tutoriais/guia_primeiros_passos.md)
 
+### Usuários de demonstração
+
+| Perfil | E-mail | Senha |
+| :--- | :--- | :--- |
+| Administrador | admin@hotel.com | admin123 |
+| Hóspede | cliente@hotel.com | cliente123 |
+
+Apenas para desenvolvimento; não use em produção.
+
+### Testes
+
+Backend (a partir de `apps/services/core-service`):
+
+    pip install -r requirements.txt
+    pytest -q --cov=app --cov-report=term-missing
+
+Frontend (a partir de `apps/frontend`):
+
+    npm ci
+    npm test
+    npm run lint
+    npm run build
+
+O CI (`.github/workflows/ci.yml`) roda o lint e os testes do backend com cobertura, e os
+testes e o build do frontend, a cada push e Pull Request para `main` e `develop`.
+
+### Documentação da API
+
+- Swagger: http://localhost:8000/docs
+- Coleção Postman: [`docs/postman`](docs/postman/README.md)
+- Trilha de auditoria: [`apps/services/core-service/docs/auditoria-api.md`](apps/services/core-service/docs/auditoria-api.md)
+- CRUDs administrativos: [`apps/services/core-service/docs/sprint10-cruds-admin.md`](apps/services/core-service/docs/sprint10-cruds-admin.md)
+- Cobertura de testes: [`SPRINT12-COBERTURA.md`](SPRINT12-COBERTURA.md)
+
 ## Fluxo de trabalho
 
 A branch padrão do repositório é a **`develop`** — é nela que o trabalho da equipe

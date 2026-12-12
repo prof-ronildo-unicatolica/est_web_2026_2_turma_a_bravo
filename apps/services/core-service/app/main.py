@@ -4,8 +4,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1.auth import router as auth_router
 from app.api.v1.auditoria import router as auditoria_router
+from app.api.v1.auth import router as auth_router
 from app.api.v1.comodidades import hotel_comodidades_router
 from app.api.v1.comodidades import router as comodidades_router
 from app.api.v1.avaliacoes import router as avaliacoes_router
