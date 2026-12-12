@@ -58,7 +58,7 @@ def test_falha_mantem_pendente_e_registra_erro(worker_db):
     ev = _estado(worker_db, ev_id)
     assert ev.status == "Pendente"
     assert ev.tentativas == 1
-    assert "rabbit off" in ev.ultimo_erro
+    assert "ConnectionError" in ev.ultimo_erro
     assert ev.publicado_em is None
 
 

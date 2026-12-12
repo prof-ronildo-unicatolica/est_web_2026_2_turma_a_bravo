@@ -12,6 +12,7 @@ from app.models.cidade import Cidade
 from app.models.hotel import Hotel
 from app.models.quarto import Quarto
 from app.models.reserva import Reserva
+from unittest.mock import AsyncMock, MagicMock, patch
 
 BASE = "/api/v1"
 
@@ -163,26 +164,38 @@ def test_erro_inesperado_retorna_500_sem_vazar_detalhes(client):
 
 
 # ---------- health ----------
+import pytest  # noqa: E402
+
+
+@pytest.fixture
+def rabbit_ok():
+    """Simula o RabbitMQ disponivel (nao existe broker no CI)."""
+    conexao = MagicMock()
+    conexao.close = AsyncMock()
+    with patch("aio_pika.connect_robust", AsyncMock(return_value=conexao)):
+        yield
+
+
 def _mongo(ping):
     m = MagicMock()
     m.command = ping
     return m
 
 
-def test_health_saudavel(client):
+def test_health_saudavel(client, rabbit_ok):
     app.dependency_overrides[get_mongo_db] = lambda: _mongo(AsyncMock(return_value={"ok": 1}))
     r = client.get(f"{BASE}/health")
     assert r.status_code == 200
     assert r.json()["status"] == "healthy"
 
 
-def test_health_mongo_fora_retorna_503(client):
+def test_health_mongo_fora_retorna_503(client, rabbit_ok):
     app.dependency_overrides[get_mongo_db] = lambda: _mongo(AsyncMock(side_effect=RuntimeError("off")))
     r = client.get(f"{BASE}/health")
     assert r.status_code == 503
 
 
-def test_health_postgres_fora_retorna_503(client):
+def test_health_postgres_fora_retorna_503(client, rabbit_ok):
     quebrado = MagicMock()
     quebrado.execute.side_effect = RuntimeError("pg off")
     app.dependency_overrides[get_db] = lambda: quebrado
