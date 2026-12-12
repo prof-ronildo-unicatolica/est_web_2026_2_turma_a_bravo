@@ -8,7 +8,6 @@ from alembic import context
 
 # Configurações da aplicação
 from app.core.config import settings
-from app.models import indices  # noqa: F401
 
 # Modelos registrados no SQLAlchemy
 from app.models.cidade import Cidade  # noqa: F401
